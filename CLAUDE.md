@@ -1,0 +1,72 @@
+# ChessTree
+
+A locally hosted web app for building, visualizing and drilling chess opening repertoires. The MVP is complete: board and PGN, graph, explorer and engine, training. This file replaces the original build prompt. Setup and user-facing behavior are in `README.md`.
+
+## Working agreement
+
+- Build one milestone at a time. Then say how to run and check it, and stop for feedback.
+- Ask before making a product decision that isn't covered here.
+- Commit only when asked. Work on `mvp`, and merge to `main` when told to.
+- Never read or print `.env`. It holds the user's Lichess token.
+
+## Commands
+
+`npm run dev` (client 5173, API 3001), `npm test`, `npm run typecheck`, `npm run build`. Needs Node 24+, which runs the server's TypeScript directly and provides `node:sqlite`.
+
+The user often has `npm run dev` running. Don't stop it. Vite refuses a second dev server for this project, so test a build in the browser instead. The Codespace lacks the system libraries headless Chromium needs.
+
+## Layout
+
+npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.ts` for API types and filter options.
+
+- `client/src/core`: pure logic, no React. Most tests are here.
+  - `position.ts`: position keys, move IDs, legal moves
+  - `repertoire.ts`: add lines, delete positions
+  - `line.ts`: the line on the board
+  - `pgnImport.ts`, `pgnExport.ts`
+  - `branchOrder.ts`, `graphLayout.ts`: graph layout
+  - `training.ts`: path selection and drill state
+- `client/src/storage`: `RepertoireStore`, the only access to repertoires. In memory for now.
+- `client/src/board`, `panels`, `screens`, `components`: UI
+- `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`
+- `examples/`: PGNs with transpositions and a loop, also used by tests
+
+## Rules to keep
+
+**Data**
+- A repertoire is a directed graph, not a tree. Transpositions merge and loops are allowed.
+- A position key is a FEN without counters. The en passant square is kept only when a capture is legal.
+- Move IDs are `positionKey|uci`, so they survive export and re-import. Future mastery tracking depends on this.
+- Repertoires are immutable. Object identity is how unexported changes are detected.
+- All moves from a position are equal. There is no main line in the data.
+
+**PGN**
+- Each move is written once; a transposed line stops where its continuation is written elsewhere. Round trips must preserve every position and move.
+- Name is in `Event`, side in `Orientation`. Several games in a file merge. Games from a custom position are skipped, and comments are dropped.
+
+**Graph** (the user changed these from the original spec)
+- A node shows only the move on its main path, which the layout chooses to hide the fewest edges. Other drawn edges into it carry their own move as a label. No other edges are labeled.
+- All nodes are one size, on evenly spaced concentric rings by shortest distance from the start. Rings must look clearly different from edges.
+- Draw an edge only if it goes one ring outward, crosses nothing and is not too long (`MAX_ARC`). Main-path edges are always drawn. Every other move becomes a numbered badge on both nodes.
+- Nodes, badges and labels must not overlap. The tests check this.
+
+**Lichess and engine**
+- The token stays on the server. The explorer requires it; cloud eval does not, so it is not sent there.
+- Lichess wants one request at a time, a `User-Agent`, and a minute's pause after a 429. `lichess.ts` handles all three.
+- Engine order: cache, Lichess cloud, local Stockfish. The cloud is used only if it has three lines, or as many as there are legal moves.
+- Scores are always from White's point of view. Lichess writes castling as `e1h1`.
+- Lichess problems show a clear message and never break the rest of the app.
+
+**Training**
+- Pick a random leaf, then a random path that repeats no position. If every line loops, walk until stuck.
+- Another repertoire move counts as correct, but is taken back and the path move is highlighted. A move outside the repertoire is taken back, with Retry or Reveal.
+
+## Gotchas
+
+- chessground caches the board's position on the page. `Board.tsx` clears it before each click; without that, clicks miss after the layout shifts.
+- To take back a refused move, `PlayableBoard` needs a new `onMove` function.
+- The project is GPL-3.0-or-later, because of chessground and Stockfish.
+
+## Not built
+
+Accounts, a repertoire database (refreshing loses unexported work), hosting, Lichess or Chess.com game import, Lichess study import, and mastery levels for each of the user's own moves. The next step has not been chosen, so ask.
