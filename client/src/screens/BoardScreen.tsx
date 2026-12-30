@@ -7,6 +7,7 @@ import { addLine, deletePosition, movesFrom, positionsRemovedWith } from '../cor
 import type { Repertoire, RepertoireMove } from '../core/types.ts';
 import { EnginePanel } from '../panels/EnginePanel.tsx';
 import { ExplorerPanel } from '../panels/ExplorerPanel.tsx';
+import { plural } from '../panels/format.ts';
 
 interface BoardScreenProps {
   repertoire: Repertoire;
@@ -14,8 +15,6 @@ interface BoardScreenProps {
   onLineChange: (line: Line) => void;
   onRepertoireChange: (repertoire: Repertoire) => void;
 }
-
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange }: BoardScreenProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);

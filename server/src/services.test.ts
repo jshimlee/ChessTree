@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Cache } from './cache.ts';
 import { ServiceError } from './errors.ts';
 import { parseFilter } from './filter.ts';
+import { GameStore, type ImportedGame } from './games.ts';
 import type { CloudEval, LichessClient } from './lichess.ts';
 import { toSan } from './position.ts';
 import { createServices } from './services.ts';
@@ -21,8 +22,9 @@ function setup(cloud: () => Promise<CloudEval | undefined>, cache = new Cache(':
   const explore = vi.fn<LichessClient['explore']>(async () => ({ opening: null, moves: [] }));
   const cloudEval = vi.fn<LichessClient['cloudEval']>(cloud);
   const analyze = vi.fn<Engine['analyze']>(async () => ({ ...three, depth: 18 }));
-  const services = createServices(cache, { explore, cloudEval }, { analyze, close() {} });
-  return { ...services, exploreCalls: explore, cloudEval, analyze };
+  const games = new GameStore(':memory:');
+  const services = createServices(cache, { explore, cloudEval }, { analyze, close() {} }, games);
+  return { ...services, games, exploreCalls: explore, cloudEval, analyze };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -48,6 +50,30 @@ describe('evaluate', () => {
     expect(await evaluate(START, never)).toMatchObject({ source: 'stockfish', depth: 18 });
     await evaluate(START, never);
     expect(analyze).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the cloud again if it was unavailable, without repeating the local analysis', async () => {
+    const { evaluate, cloudEval, analyze } = setup(offline);
+    await evaluate(START, never);
+    expect(await evaluate(START, never)).toMatchObject({ source: 'stockfish' });
+    expect(cloudEval).toHaveBeenCalledTimes(2);
+    expect(analyze).toHaveBeenCalledTimes(1);
+
+    cloudEval.mockResolvedValue(three);
+    expect(await evaluate(START, never)).toMatchObject({ source: 'lichess' });
+    await evaluate(START, never);
+    expect(cloudEval).toHaveBeenCalledTimes(3);
+  });
+
+  it('remembers for a month that the cloud lacks a position', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { evaluate, cloudEval } = setup(async () => undefined);
+    await evaluate(START, never);
+    await evaluate(START, never);
+    expect(cloudEval).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(31 * 24 * 60 * 60 * 1000);
+    await evaluate(START, never);
+    expect(cloudEval).toHaveBeenCalledTimes(2);
   });
 
   it('does not start Stockfish for a request that was abandoned', async () => {
@@ -84,6 +110,64 @@ describe('explore', () => {
     exploreCalls.mockImplementation(offline);
     await expect(explore(START, everything, never)).resolves.toEqual({ opening: null, moves: [] });
     expect(exploreCalls).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('player games', () => {
+  const player = parseFilter({ database: 'player', lichessPlayer: 'Someone' });
+
+  it('are cached for an hour, but not while Lichess is still collecting them', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { explore, exploreCalls } = setup(offline);
+    exploreCalls.mockResolvedValueOnce({ opening: null, moves: [], indexing: true });
+    await explore(START, player, never);
+    await explore(START, player, never);
+    await explore(START, { ...player, lichessPlayer: 'SOMEONE' }, never);
+    expect(exploreCalls).toHaveBeenCalledTimes(2);
+    await explore(START, { ...player, side: 'black' }, never);
+    expect(exploreCalls).toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(61 * 60 * 1000);
+    await explore(START, player, never);
+    expect(exploreCalls).toHaveBeenCalledTimes(4);
+  });
+
+  it('add imported Chess.com games to those from Lichess, or stand in for them', async () => {
+    const { explore, exploreCalls, games } = setup(offline);
+    const position = START.split(' ').slice(0, 4).join(' ');
+    const game = (id: string, san: string): ImportedGame => ({
+      id,
+      side: 'white',
+      speed: 'blitz',
+      winner: 'white',
+      moves: [{ position, san }],
+    });
+    games.add('Me', [game('1', 'e4'), game('2', 'd4'), game('3', 'd4')]);
+    exploreCalls.mockResolvedValueOnce({
+      opening: null,
+      moves: [{ san: 'e4', white: 1, draws: 2, black: 3 }],
+    });
+    const query = { ...player, chesscomPlayer: 'me' };
+    expect((await explore(START, query, never)).moves).toEqual([
+      { san: 'e4', white: 2, draws: 2, black: 3 },
+      { san: 'd4', white: 2, draws: 0, black: 0 },
+    ]);
+
+    exploreCalls.mockImplementation(offline);
+    const alone = await explore(START, { ...query, lichessPlayer: 'other' }, never);
+    expect(alone.moves.map(({ san }) => san)).toEqual(['d4', 'e4']);
+    expect(alone.notice).toContain('Offline');
+
+    exploreCalls.mockClear();
+    const chesscomOnly = await explore(START, { ...query, lichessPlayer: '' }, never);
+    expect(chesscomOnly).toEqual({ opening: null, moves: alone.moves });
+    expect(exploreCalls).not.toHaveBeenCalled();
+  });
+
+  it.each(['', 'a', 'no spaces', 'x&color=white'])('need a possible username, not "%s"', async (name) => {
+    const { explore, exploreCalls } = setup(offline);
+    const query = parseFilter({ database: 'player', lichessPlayer: name });
+    await expect(explore(START, query, never)).rejects.toMatchObject({ code: 'bad-username' });
+    expect(exploreCalls).not.toHaveBeenCalled();
   });
 });
 

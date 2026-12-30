@@ -5,6 +5,8 @@ import type { PositionKey } from '../core/types.ts';
 
 /** Skips positions the user only passes through. */
 const SETTLE_MS = 250;
+/** Between requests for a result that is still growing. */
+const REFRESH_MS = 2000;
 
 export type PositionData<T> =
   | { status: 'loading' }
@@ -16,6 +18,7 @@ const loading = { status: 'loading' } as const;
 /**
  * Loads something about a position from the server, and `retry` to ask again.
  * `options` are extra query parameters, already encoded.
+ * Asks again by itself while the server says it is still indexing.
  */
 export function usePositionData<T>(
   endpoint: 'explorer' | 'engine',
@@ -29,10 +32,13 @@ export function usePositionData<T>(
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    let timer = setTimeout(refresh, SETTLE_MS);
+    async function refresh() {
       const data = await load<T>(url, controller.signal);
-      if (!controller.signal.aborted) setResult({ url, data });
-    }, SETTLE_MS);
+      if (controller.signal.aborted) return;
+      setResult({ url, data });
+      if (data.status === 'ready' && isIndexing(data.data)) timer = setTimeout(refresh, REFRESH_MS);
+    }
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -46,6 +52,8 @@ export function usePositionData<T>(
   // Never show one position's result while another is on the board.
   return [result?.url === url ? result.data : loading, retry];
 }
+
+const isIndexing = (data: unknown) => (data as { indexing?: boolean }).indexing === true;
 
 async function load<T>(url: string, signal: AbortSignal): Promise<PositionData<T>> {
   try {

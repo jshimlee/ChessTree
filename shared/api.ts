@@ -1,6 +1,6 @@
 /** What the client and server send each other. */
 
-export const databases = ['lichess', 'masters'] as const;
+export const databases = ['lichess', 'masters', 'player'] as const;
 export type Database = (typeof databases)[number];
 
 export const speeds = ['bullet', 'blitz', 'rapid', 'classical'] as const;
@@ -10,11 +10,27 @@ export type Speed = (typeof speeds)[number];
 export const ratings = ['0', '1000', '1200', '1400', '1600', '1800', '2000', '2200', '2500'] as const;
 export type Rating = (typeof ratings)[number];
 
-/** Which games the explorer counts. Speeds and ratings only apply to Lichess games. */
+/** Chess.com has no classical. Its daily games are left out. */
+export const chesscomSpeeds = ['bullet', 'blitz', 'rapid'] as const satisfies Speed[];
+export type ChesscomSpeed = (typeof chesscomSpeeds)[number];
+
+/** What a username looks like on Lichess and Chess.com. Works as an HTML `pattern` too. */
+export const USERNAME = '[a-zA-Z0-9][a-zA-Z0-9_\\-]{1,29}';
+
+/** Which games the explorer counts. Master games have no speeds, and only Lichess games have ratings. */
 export interface ExplorerFilter {
   database: Database;
   speeds: Speed[];
   ratings: Rating[];
+}
+
+/** The last three only apply to the player database. */
+export interface ExplorerQuery extends ExplorerFilter {
+  /** Usernames of the player whose games to count, added together. Empty when there is none. */
+  lichessPlayer: string;
+  chesscomPlayer: string;
+  /** The side the player had. */
+  side: 'white' | 'black';
 }
 
 export interface ExplorerMove {
@@ -28,6 +44,37 @@ export interface ExplorerMove {
 export interface ExplorerResult {
   opening: { eco: string; name: string } | null;
   moves: ExplorerMove[];
+  /** Lichess is still collecting the player's games, so ask again for fuller numbers. */
+  indexing?: boolean;
+  /** Why some games are missing. Written for the user. */
+  notice?: string;
+}
+
+export interface ImportOptions {
+  player: string;
+  /** First and last day, like `2026-05-31`, in UTC. Empty for no limit. */
+  from: string;
+  to: string;
+  speeds: ChesscomSpeed[];
+}
+
+export interface ImportStatus {
+  player: string;
+  /** `waiting` is a pause that Chess.com asked for. */
+  state: 'running' | 'waiting' | 'done' | 'failed' | 'cancelled';
+  monthsDone: number;
+  /** Zero until known. */
+  monthsTotal: number;
+  gamesAdded: number;
+  /** Why it failed. Written for the user. */
+  message?: string;
+}
+
+export interface ChesscomStatus {
+  /** How many of the player's games have been imported. */
+  games: number;
+  /** The current or most recent import since the server started, whoever it was for. */
+  import: ImportStatus | null;
 }
 
 export type EngineScore =
@@ -51,6 +98,10 @@ export interface EngineResult {
 
 export type ErrorCode =
   | 'bad-position'
+  | 'bad-username'
+  | 'bad-import'
+  | 'unknown-player'
+  | 'import-running'
   | 'game-over'
   | 'token-missing'
   | 'token-rejected'

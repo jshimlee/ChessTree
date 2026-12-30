@@ -15,7 +15,11 @@ export function useExplorerFilter() {
 }
 
 function load(): ExplorerFilter {
-  const everything = { database: databases[0], speeds: [...speeds], ratings: [...ratings] };
+  const everything: ExplorerFilter = {
+    database: databases[0],
+    speeds: [...speeds],
+    ratings: [...ratings],
+  };
   try {
     const saved: Partial<ExplorerFilter> = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
     // Checked against today's options, in case they change between versions.

@@ -2,6 +2,10 @@ import type { ErrorCode } from '../../shared/api.ts';
 
 const statuses: Record<ErrorCode, number> = {
   'bad-position': 400,
+  'bad-username': 400,
+  'bad-import': 400,
+  'unknown-player': 404,
+  'import-running': 409,
   'game-over': 422,
   'token-missing': 503,
   'token-rejected': 503,

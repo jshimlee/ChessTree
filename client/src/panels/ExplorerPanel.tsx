@@ -1,7 +1,8 @@
-import type { ExplorerMove, ExplorerResult } from '../../../shared/api.ts';
+import type { ExplorerFilter, ExplorerMove, ExplorerResult } from '../../../shared/api.ts';
 import { playMove } from '../core/position.ts';
 import { movesFrom } from '../core/repertoire.ts';
-import type { PositionKey, Repertoire, RepertoireMove } from '../core/types.ts';
+import type { PositionKey, Repertoire, RepertoireMove, Side } from '../core/types.ts';
+import { type Accounts, useAccounts } from '../storage/useAccounts.ts';
 import { ExplorerFilters } from './ExplorerFilters.tsx';
 import { percentages } from './format.ts';
 import { PanelStatus } from './PanelStatus.tsx';
@@ -17,13 +18,44 @@ interface ExplorerPanelProps {
   onPlay: (move: RepertoireMove) => void;
 }
 
-export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelProps) {
+export function ExplorerPanel(props: ExplorerPanelProps) {
   const [filter, setFilter] = useExplorerFilter();
+  const [accounts] = useAccounts();
+  return (
+    <section aria-label="Opening explorer">
+      <h2>Opening explorer</h2>
+      <ExplorerFilters filter={filter} onChange={setFilter} />
+      {filter.database === 'player' && !accounts.lichess && !accounts.chesscom ? (
+        <PanelStatus message="Add your Lichess or Chess.com username on the Account screen to see your own games here." />
+      ) : (
+        <ExplorerResults {...props} filter={filter} accounts={accounts} />
+      )}
+    </section>
+  );
+}
+
+interface ExplorerResultsProps extends ExplorerPanelProps {
+  filter: ExplorerFilter;
+  accounts: Accounts;
+}
+
+function ExplorerResults({
+  position,
+  repertoire,
+  onPlay,
+  filter,
+  accounts,
+}: ExplorerResultsProps) {
+  // The user's games as the other side say nothing about this repertoire.
+  const { side } = repertoire;
   const options = new URLSearchParams({
     database: filter.database,
-    ...(filter.database === 'lichess' && {
-      speeds: filter.speeds.join(),
-      ratings: filter.ratings.join(),
+    ...(filter.database !== 'masters' && { speeds: filter.speeds.join() }),
+    ...(filter.database === 'lichess' && { ratings: filter.ratings.join() }),
+    ...(filter.database === 'player' && {
+      lichessPlayer: accounts.lichess,
+      chesscomPlayer: accounts.chesscom,
+      side,
     }),
   });
   const [result, retry] = usePositionData<ExplorerResult>('explorer', position, options.toString());
@@ -35,26 +67,24 @@ export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelPro
   }
 
   return (
-    <section aria-label="Opening explorer">
-      <h2>Opening explorer</h2>
-      <ExplorerFilters filter={filter} onChange={setFilter} />
+    <>
       {result.status === 'loading' && <PanelStatus message="Loading…" />}
       {result.status === 'failed' && <PanelStatus message={result.message} onRetry={retry} />}
       {result.status === 'ready' && (
         <>
+          {result.data.indexing && (
+            <PanelStatus message="Lichess is still collecting your games. The numbers will grow." />
+          )}
+          {result.data.notice && (
+            <PanelStatus message={result.data.notice} onRetry={retry} />
+          )}
           {result.data.opening && (
             <p>
               {result.data.opening.eco} {result.data.opening.name}
             </p>
           )}
           {result.data.moves.length === 0 ? (
-            <PanelStatus
-              message={
-                filter.database === 'masters'
-                  ? 'No master games reached this position.'
-                  : 'No Lichess games with these filters reached this position.'
-              }
-            />
+            !result.data.indexing && <PanelStatus message={noGames(filter, side)} />
           ) : (
             <table className="explorer">
               <thead>
@@ -90,8 +120,19 @@ export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelPro
           )}
         </>
       )}
-    </section>
+    </>
   );
+}
+
+function noGames({ database }: ExplorerFilter, side: Side): string {
+  switch (database) {
+    case 'masters':
+      return 'No master games reached this position.';
+    case 'lichess':
+      return 'No Lichess games with these filters reached this position.';
+    case 'player':
+      return `None of your games as ${side === 'white' ? 'White' : 'Black'} with these filters reached this position.`;
+  }
 }
 
 function ResultBar({ move }: { move: ExplorerMove }) {

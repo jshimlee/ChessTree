@@ -1,4 +1,4 @@
-import type { EngineScore } from '../../../shared/api.ts';
+import type { EngineScore, Speed } from '../../../shared/api.ts';
 
 /** For example `+0.35`, `-1.20` or `#-3`, from White's point of view. */
 export function formatScore(score: EngineScore): string {
@@ -36,3 +36,14 @@ export function percentages(counts: readonly number[]): number[] {
   for (const { index } of byRemainder.slice(0, missing)) rounded[index]! += 1;
   return rounded;
 }
+
+/** The noun must take a plain `s`. */
+export const plural = (count: number, noun: string) =>
+  `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`;
+
+export const speedLabels: Record<Speed, string> = {
+  bullet: 'Bullet',
+  blitz: 'Blitz',
+  rapid: 'Rapid',
+  classical: 'Classical',
+};

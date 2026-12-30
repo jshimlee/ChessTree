@@ -7,13 +7,14 @@ import { importPgn, type PgnImport } from './core/pgnImport.ts';
 import { createRepertoire } from './core/repertoire.ts';
 import type { PositionKey, Repertoire, RepertoireMove, Side } from './core/types.ts';
 import { downloadPgn } from './download.ts';
+import { AccountScreen } from './screens/AccountScreen.tsx';
 import { BoardScreen } from './screens/BoardScreen.tsx';
 import { GraphScreen } from './screens/GraphScreen.tsx';
 import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import type { RepertoireStore } from './storage/RepertoireStore.ts';
 import { useRepertoires } from './storage/useRepertoires.ts';
 
-const screenNames = ['Board', 'Graph', 'Training'] as const;
+const screenNames = ['Board', 'Graph', 'Training', 'Account'] as const;
 type ScreenName = (typeof screenNames)[number];
 
 type OpenDialog =
@@ -106,9 +107,10 @@ export function App({ store }: { store: RepertoireStore }) {
     <>
       <header>
         <h1>ChessTree</h1>
-        {current && (
-          <nav>
-            {screenNames.map((name) => (
+        <nav>
+          {screenNames
+            .filter((name) => current || name === 'Account')
+            .map((name) => (
               <button
                 key={name}
                 type="button"
@@ -118,8 +120,7 @@ export function App({ store }: { store: RepertoireStore }) {
                 {name}
               </button>
             ))}
-          </nav>
-        )}
+        </nav>
         <div className="repertoire-bar">
           {current && (
             <>
@@ -187,7 +188,10 @@ export function App({ store }: { store: RepertoireStore }) {
       )}
 
       <main>
-        {!current && <p>Create a repertoire or import a PGN file to begin.</p>}
+        {screen === 'Account' && <AccountScreen />}
+        {!current && screen !== 'Account' && (
+          <p>Create a repertoire or import a PGN file to begin.</p>
+        )}
         {current && screen === 'Board' && (
           <BoardScreen
             key={current.id}

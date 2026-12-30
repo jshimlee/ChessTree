@@ -15,7 +15,7 @@ Open http://localhost:5173. The API runs on port 3001 and Vite proxies `/api` to
 
 ### Lichess token
 
-The opening explorer needs a free Lichess token. Everything else works without one.
+The opening explorer needs a free Lichess token, except for imported Chess.com games. Everything else works without one, but the engine then uses local Stockfish more often, because Lichess limits cloud evaluations per network instead of per account.
 
 1. Sign in to Lichess and open https://lichess.org/account/oauth/token, then choose to generate a new token.
 2. Enter any description, leave every permission switched off, and create the token.
@@ -24,7 +24,18 @@ The opening explorer needs a free Lichess token. Everything else works without o
 
 Choose between Lichess and master games above the results. Lichess games can be filtered by time control and average rating, and the browser remembers your choice.
 
+**Player** shows your own games, counting only those you played as your repertoire's side. Add your usernames on the Account screen first.
+
 The token stays on the server and git ignores `.env`.
+
+### Your accounts
+
+Enter your Lichess and Chess.com usernames on the Account screen. The browser remembers them. There is no sign-in yet, so nothing checks that the accounts are yours. With both, their games are counted together.
+
+- **Lichess** needs no import. The first time, Lichess takes a while to collect your games, and the numbers grow until it is done. Results are kept for an hour.
+- **Chess.com** games must be imported, which may take a long time. You can limit the import to a date range (in UTC) and to certain time controls. It runs on the server, newest month first, and each import adds to the games you have. Months already imported in full are skipped, so import again to get new games or to continue after stopping. The first 20 moves of each game are kept. Daily games, variants and games from custom positions are left out.
+
+Imported games are in `server/data/games.sqlite`. Stop the server and delete the file to remove them.
 
 ### Engine
 
@@ -43,12 +54,12 @@ npm run build
 ## Layout
 
 - `client/src/core`: chess and repertoire logic, with no React or storage
-- `client/src/components`: shared dialogs
+- `client/src/components`: shared dialogs and form controls
 - `client/src/storage`: the `RepertoireStore` interface and its in-memory implementation
 - `client/src/board`: the playable board, built on chessground
 - `client/src/panels`: engine and explorer panels
-- `client/src/screens`: Board, Graph and Training screens
-- `server/src`: API server, which holds the Lichess token, runs Stockfish and caches results
+- `client/src/screens`: Board, Graph, Training and Account screens
+- `server/src`: API server, which holds the Lichess token, runs Stockfish, imports Chess.com games and caches results
 - `shared`: types for what the server sends
 
 ## PGN files

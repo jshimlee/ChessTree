@@ -1,6 +1,6 @@
 # ChessTree
 
-A locally hosted web app for building, visualizing and drilling chess opening repertoires. The MVP is complete: board and PGN, graph, explorer and engine, training. This file replaces the original build prompt. Setup and user-facing behavior are in `README.md`.
+A locally hosted web app for building, visualizing and drilling chess opening repertoires. The MVP is complete: board and PGN, graph, explorer and engine, training. Accounts and Chess.com import were added after it. This file replaces the original build prompt. Setup and user-facing behavior are in `README.md`.
 
 ## Working agreement
 
@@ -26,9 +26,9 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
   - `pgnImport.ts`, `pgnExport.ts`
   - `branchOrder.ts`, `graphLayout.ts`: graph layout
   - `training.ts`: path selection and drill state
-- `client/src/storage`: `RepertoireStore`, the only access to repertoires. In memory for now.
+- `client/src/storage`: `RepertoireStore`, the only access to repertoires. In memory for now. `useAccounts.ts` keeps the usernames in the browser.
 - `client/src/board`, `panels`, `screens`, `components`: UI
-- `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`
+- `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`; `chesscom.ts` (API and PGN reading), `importer.ts` (background import), `games.ts` (imported games)
 - `examples/`: PGNs with transpositions and a loop, also used by tests
 
 ## Rules to keep
@@ -51,11 +51,19 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - Nodes, badges and labels must not overlap. The tests check this.
 
 **Lichess and engine**
-- The token stays on the server. The explorer requires it; cloud eval does not, so it is not sent there.
+- The token stays on the server. The explorer requires it. Cloud eval works without it, but send it there too: its daily limit is per account with a token, and shared by the whole network without one.
 - Lichess wants one request at a time, a `User-Agent`, and a minute's pause after a 429. `lichess.ts` handles all three.
-- Engine order: cache, Lichess cloud, local Stockfish. The cloud is used only if it has three lines, or as many as there are legal moves.
+- Engine order: cache, Lichess cloud, local Stockfish. The cloud is used only if it has three lines, or as many as there are legal moves. A Stockfish result is final only if the cloud answered; if the cloud was unavailable, ask it again on the next visit.
 - Scores are always from White's point of view. Lichess writes castling as `e1h1`.
 - Lichess problems show a clear message and never break the rest of the app.
+
+**Accounts and player games**
+- Usernames are entered only on the Account screen and are meant to be the user's own. Nothing checks this until sign-in exists.
+- The explorer's Player view counts only games played as the repertoire's side, and adds Lichess and Chess.com together.
+- Lichess collects a player's games on demand. The server listens briefly and returns `indexing`, and the client asks again until it is done.
+- Chess.com has no position lookup, so games are imported into `server/data/games.sqlite`, separate from the disposable cache. One request at a time, newest month first, with a minute's pause after a 429.
+- Imports only add games. Fully imported past months are skipped, which is also how a stopped import continues.
+- Only the first 20 moves are kept. Daily games, variants and custom positions are left out.
 
 **Training**
 - Pick a random leaf, then a random path that repeats no position. If every line loops, walk until stuck.
@@ -69,4 +77,4 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 
 ## Not built
 
-Accounts, a repertoire database (refreshing loses unexported work), hosting, Lichess or Chess.com game import, Lichess study import, and mastery levels for each of the user's own moves. The next step has not been chosen, so ask.
+Sign-in, removing imported games in the app, a repertoire database (refreshing loses unexported work), hosting, Lichess study import, and mastery levels for each of the user's own moves. The next step has not been chosen, so ask.
