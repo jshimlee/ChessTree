@@ -1,0 +1,27 @@
+import { Chessground } from 'chessground';
+import type { Api } from 'chessground/api';
+import type { Config } from 'chessground/config';
+import { useEffect, useRef } from 'react';
+import 'chessground/assets/chessground.base.css';
+import 'chessground/assets/chessground.brown.css';
+import 'chessground/assets/chessground.cburnett.css';
+
+/** Thin React wrapper around chessground. Holds no chess rules. */
+export function Board({ config }: { config: Config }) {
+  const element = useRef<HTMLDivElement>(null);
+  const api = useRef<Api>(null);
+
+  const initialConfig = useRef(config);
+
+  useEffect(() => {
+    // Without a position here, pieces would animate from the start on every mount.
+    api.current = Chessground(element.current!, initialConfig.current);
+    return () => api.current?.destroy();
+  }, []);
+
+  useEffect(() => {
+    api.current?.set(config);
+  }, [config]);
+
+  return <div ref={element} className="board" />;
+}
