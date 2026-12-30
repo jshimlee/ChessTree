@@ -13,7 +13,22 @@ npm run dev
 
 Open http://localhost:5173. The API runs on port 3001 and Vite proxies `/api` to it.
 
-To set a Lichess token or change the API port, copy `.env.example` to `.env`. Neither is needed yet.
+### Lichess token
+
+The opening explorer needs a free Lichess token. Everything else works without one.
+
+1. Sign in to Lichess and open https://lichess.org/account/oauth/token, then choose to generate a new token.
+2. Enter any description, leave every permission switched off, and create the token.
+3. Copy `.env.example` to `.env` and paste the token after `LICHESS_TOKEN=`.
+4. Restart `npm run dev`.
+
+The token stays on the server and git ignores `.env`.
+
+### Engine
+
+For each position the server uses its cache first, then the Lichess cloud, then a bundled WebAssembly build of Stockfish that needs no setup. For a faster engine, set `STOCKFISH_PATH` in `.env` to a native Stockfish.
+
+Results are cached in `server/data/cache.sqlite`. Stop the server and delete the file to start over.
 
 ## Check
 
@@ -29,8 +44,10 @@ npm run build
 - `client/src/components`: shared dialogs
 - `client/src/storage`: the `RepertoireStore` interface and its in-memory implementation
 - `client/src/board`: the playable board, built on chessground
+- `client/src/panels`: engine and explorer panels
 - `client/src/screens`: Board, Graph and Training screens
-- `server/src`: API server, which holds the Lichess token
+- `server/src`: API server, which holds the Lichess token, runs Stockfish and caches results
+- `shared`: types for what the server sends
 
 ## PGN files
 
@@ -50,7 +67,7 @@ When lines transpose, the other ways into a position are drawn as edges labeled 
 
 1. Move tree and board (done)
 2. Graph (done)
-3. Explorer and engine
+3. Explorer and engine (done)
 4. Training
 
 ## License

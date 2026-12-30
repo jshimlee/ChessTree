@@ -1,17 +1,37 @@
-import Fastify from 'fastify';
+import Fastify, { type FastifyReply } from 'fastify';
+import type { ErrorResult } from '../../shared/api.ts';
+import { ServiceError } from './errors.ts';
+import type { Services } from './services.ts';
 
-export interface AppConfig {
-  lichessToken: string | undefined;
-}
+type PositionQuery = { Querystring: { fen?: string } };
 
-export function buildApp(config: AppConfig) {
+export function buildApp({ explore, evaluate }: Services) {
   const app = Fastify();
 
-  // Reports only whether a token exists; the token itself must never reach the client.
-  app.get('/api/health', async () => ({
-    ok: true,
-    lichessTokenConfigured: Boolean(config.lichessToken),
-  }));
+  app.get<PositionQuery>('/api/explorer', (request, reply) =>
+    explore(request.query.fen, abortedWhenClosed(reply)),
+  );
+  app.get<PositionQuery>('/api/engine', (request, reply) =>
+    evaluate(request.query.fen, abortedWhenClosed(reply)),
+  );
+
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof ServiceError) {
+      const result: ErrorResult = { code: error.code, message: error.message };
+      return reply.status(error.status).send(result);
+    }
+    // The client has gone, so there is nobody to answer.
+    if (reply.raw.destroyed) return reply.hijack();
+    console.error(error);
+    return reply.status(500).send({ message: 'Something went wrong on the server.' });
+  });
 
   return app;
+}
+
+/** Stops work for positions the user has already moved past. */
+function abortedWhenClosed(reply: FastifyReply): AbortSignal {
+  const controller = new AbortController();
+  reply.raw.once('close', () => controller.abort());
+  return controller.signal;
 }

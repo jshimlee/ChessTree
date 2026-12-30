@@ -5,6 +5,8 @@ import { currentPosition, goTo, type Line, play, withoutPositions } from '../cor
 import { START_KEY } from '../core/position.ts';
 import { addLine, deletePosition, movesFrom, positionsRemovedWith } from '../core/repertoire.ts';
 import type { Repertoire, RepertoireMove } from '../core/types.ts';
+import { EnginePanel } from '../panels/EnginePanel.tsx';
+import { ExplorerPanel } from '../panels/ExplorerPanel.tsx';
 
 interface BoardScreenProps {
   repertoire: Repertoire;
@@ -140,6 +142,9 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
             Delete this position
           </button>
         </section>
+
+        <EnginePanel position={position} ply={line.cursor} />
+        <ExplorerPanel position={position} repertoire={repertoire} onPlay={playMove} />
       </div>
 
       {confirmingDelete && (

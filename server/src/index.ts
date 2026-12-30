@@ -1,7 +1,24 @@
+import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
+import { Cache } from './cache.ts';
+import { createLichessClient } from './lichess.ts';
+import { createServices } from './services.ts';
+import { createStockfish } from './stockfish.ts';
 
-const port = Number(process.env.PORT ?? 3001);
-const app = buildApp({ lichessToken: process.env.LICHESS_TOKEN });
+const { LICHESS_TOKEN, STOCKFISH_PATH, PORT } = process.env;
 
-const address = await app.listen({ port, host: '127.0.0.1' });
+const cache = new Cache(fileURLToPath(new URL('../data/cache.sqlite', import.meta.url)));
+const engine = createStockfish({ depth: 20, milliseconds: 8000 }, STOCKFISH_PATH || undefined);
+const app = buildApp(createServices(cache, createLichessClient(LICHESS_TOKEN?.trim()), engine));
+
+app.addHook('onClose', async () => {
+  engine.close();
+  cache.close();
+});
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void app.close().then(() => process.exit(0)));
+}
+
+const address = await app.listen({ port: Number(PORT || 3001), host: '127.0.0.1' });
 console.log(`Server listening on ${address}`);
+if (!LICHESS_TOKEN) console.log('No LICHESS_TOKEN set, so the opening explorer is off. See README.md.');
