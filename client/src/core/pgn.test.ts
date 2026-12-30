@@ -1,11 +1,9 @@
-import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { exportPgn } from './pgnExport.ts';
 import { importPgn, PgnError } from './pgnImport.ts';
-import { keyToFen, playMove, START_KEY } from './position.ts';
-import { addLine, createRepertoire } from './repertoire.ts';
-import { contents, keyAfter, withLines } from './testing.ts';
-import type { RepertoireMove, Repertoire } from './types.ts';
+import { createRepertoire } from './repertoire.ts';
+import { contents, keyAfter, randomKnightRepertoire, withLines } from './testing.ts';
+import type { Repertoire } from './types.ts';
 
 const empty = createRepertoire('Test', 'white');
 
@@ -33,25 +31,8 @@ describe('PGN round trip', () => {
   });
 
   it('keeps dense random graphs', () => {
-    let seed = 1;
-    const random = (limit: number) => {
-      seed = (seed * 48271) % 2147483647;
-      return seed % limit;
-    };
-    // Knight moves transpose and loop constantly.
-    for (let graph = 0; graph < 10; graph++) {
-      let repertoire = empty;
-      for (let i = 0; i < 25; i++) {
-        const moves: RepertoireMove[] = [];
-        let position = START_KEY;
-        for (let ply = 0; ply < 8; ply++) {
-          const options = new Chess(keyToFen(position)).moves().filter((san) => /^N[a-h][1-8]$/.test(san));
-          const move = playMove(position, options[random(options.length)]!)!;
-          moves.push(move);
-          position = move.to;
-        }
-        repertoire = addLine(repertoire, moves);
-      }
+    for (let seed = 1; seed <= 10; seed++) {
+      const repertoire = randomKnightRepertoire(seed, 25);
       expect(repertoire.moves.size).toBeGreaterThan(repertoire.positions.size);
       expectRoundTrip(repertoire);
     }

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RepertoireDialog } from './components/RepertoireDialog.tsx';
-import { emptyLine, type Line } from './core/line.ts';
+import { Dialog } from './components/Dialog.tsx';
+import { RenameDialog, RepertoireDialog } from './components/RepertoireDialog.tsx';
+import { currentPosition, emptyLine, type Line, openPosition } from './core/line.ts';
 import { exportPgn } from './core/pgnExport.ts';
 import { importPgn, type PgnImport } from './core/pgnImport.ts';
 import { createRepertoire } from './core/repertoire.ts';
-import type { Repertoire, Side } from './core/types.ts';
+import type { PositionKey, Repertoire, RepertoireMove, Side } from './core/types.ts';
 import { downloadPgn } from './download.ts';
 import { BoardScreen } from './screens/BoardScreen.tsx';
 import { GraphScreen } from './screens/GraphScreen.tsx';
@@ -15,10 +16,13 @@ import { useRepertoires } from './storage/useRepertoires.ts';
 const screenNames = ['Board', 'Graph', 'Training'] as const;
 type ScreenName = (typeof screenNames)[number];
 
-type OpenDialog = { kind: 'new' } | { kind: 'importSide'; name: string; pgn: PgnImport };
+type OpenDialog =
+  | { kind: 'new' | 'rename' | 'delete' }
+  | { kind: 'importSide'; name: string; pgn: PgnImport };
 
 export function App({ store }: { store: RepertoireStore }) {
-  const { repertoires, add, update, markExported, hasUnexportedChanges } = useRepertoires(store);
+  const { repertoires, add, update, remove, markExported, hasUnexportedChanges } =
+    useRepertoires(store);
   const [currentId, setCurrentId] = useState<string>();
   const [lines, setLines] = useState<Record<string, Line>>({});
   const [screen, setScreen] = useState<ScreenName>('Board');
@@ -27,6 +31,7 @@ export function App({ store }: { store: RepertoireStore }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const current = repertoires.find((repertoire) => repertoire.id === currentId);
+  const line = (currentId && lines[currentId]) || emptyLine;
   const anyUnexported = repertoires.some(hasUnexportedChanges);
 
   useEffect(() => {
@@ -41,6 +46,14 @@ export function App({ store }: { store: RepertoireStore }) {
       if (currentId) setLines((all) => ({ ...all, [currentId]: line }));
     },
     [currentId],
+  );
+
+  const openFromGraph = useCallback(
+    (key: PositionKey, path: RepertoireMove[]) => {
+      setCurrentLine(openPosition(line, key, path));
+      setScreen('Board');
+    },
+    [line, setCurrentLine],
   );
 
   async function open(repertoire: Repertoire) {
@@ -72,6 +85,18 @@ export function App({ store }: { store: RepertoireStore }) {
     }
   }
 
+  function rename(repertoire: Repertoire, name: string) {
+    setDialog(undefined);
+    if (name !== repertoire.name) void update({ ...repertoire, name });
+  }
+
+  async function deleteRepertoire({ id }: Repertoire) {
+    const index = repertoires.findIndex((repertoire) => repertoire.id === id);
+    setDialog(undefined);
+    setCurrentId((repertoires[index + 1] ?? repertoires[index - 1])?.id);
+    await remove(id);
+  }
+
   function exportCurrent(repertoire: Repertoire) {
     downloadPgn(repertoire.name, exportPgn(repertoire));
     markExported(repertoire);
@@ -98,7 +123,13 @@ export function App({ store }: { store: RepertoireStore }) {
         <div className="repertoire-bar">
           {current && (
             <>
-              {hasUnexportedChanges(current) && <span className="muted">Unexported changes</span>}
+              {/* Always takes up space, so the header does not wrap when it appears. */}
+              <span
+                className="muted"
+                style={{ visibility: hasUnexportedChanges(current) ? 'visible' : 'hidden' }}
+              >
+                Unexported changes
+              </span>
               <select
                 aria-label="Repertoire"
                 value={current.id}
@@ -119,9 +150,17 @@ export function App({ store }: { store: RepertoireStore }) {
             Import
           </button>
           {current && (
-            <button type="button" onClick={() => exportCurrent(current)}>
-              Export
-            </button>
+            <>
+              <button type="button" onClick={() => exportCurrent(current)}>
+                Export
+              </button>
+              <button type="button" onClick={() => setDialog({ kind: 'rename' })}>
+                Rename
+              </button>
+              <button type="button" className="danger" onClick={() => setDialog({ kind: 'delete' })}>
+                Delete
+              </button>
+            </>
           )}
           <input
             ref={fileInput}
@@ -153,12 +192,19 @@ export function App({ store }: { store: RepertoireStore }) {
           <BoardScreen
             key={current.id}
             repertoire={current}
-            line={lines[current.id] ?? emptyLine}
+            line={line}
             onLineChange={setCurrentLine}
             onRepertoireChange={update}
           />
         )}
-        {current && screen === 'Graph' && <GraphScreen />}
+        {current && screen === 'Graph' && (
+          <GraphScreen
+            key={current.id}
+            repertoire={current}
+            currentPosition={currentPosition(line)}
+            onOpen={openFromGraph}
+          />
+        )}
         {current && screen === 'Training' && <TrainingScreen />}
       </main>
 
@@ -170,6 +216,26 @@ export function App({ store }: { store: RepertoireStore }) {
           onSubmit={(name, side) => void open(createRepertoire(name, side))}
           onClose={() => setDialog(undefined)}
         />
+      )}
+      {dialog?.kind === 'rename' && current && (
+        <RenameDialog
+          initialName={current.name}
+          onSubmit={(name) => rename(current, name)}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {dialog?.kind === 'delete' && current && (
+        <Dialog
+          title="Delete repertoire?"
+          submitLabel="Delete"
+          onSubmit={() => void deleteRepertoire(current)}
+          onClose={() => setDialog(undefined)}
+        >
+          <p>
+            This deletes "{current.name}" and cannot be undone.
+            {hasUnexportedChanges(current) && ' It has changes you have not exported.'}
+          </p>
+        </Dialog>
       )}
       {dialog?.kind === 'importSide' && (
         <RepertoireDialog

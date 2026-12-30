@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentPosition, emptyLine, goTo, play, withoutPositions } from './line.ts';
+import { currentPosition, emptyLine, goTo, openPosition, play, withoutPositions } from './line.ts';
 import { START_KEY } from './position.ts';
 import { keyAfter, line } from './testing.ts';
 
@@ -19,6 +19,17 @@ describe('line', () => {
     const result = play(goTo(played, 1), line('e4 c5')[1]!);
     expect(result.moves.map((move) => move.san)).toEqual(['e4', 'c5']);
     expect(result.cursor).toBe(2);
+  });
+
+  it('keeps the line when opening a position on it', () => {
+    const path = line('e4 e5');
+    expect(openPosition(played, keyAfter('e4 e5'), path)).toEqual(goTo(played, 2));
+    expect(openPosition(played, START_KEY, [])).toEqual(goTo(played, 0));
+  });
+
+  it('switches to the given path when opening a position elsewhere', () => {
+    const path = line('d4 d5');
+    expect(openPosition(played, keyAfter('d4 d5'), path)).toEqual({ moves: path, cursor: 2 });
   });
 
   it('is cut before a removed position', () => {

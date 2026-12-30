@@ -34,8 +34,16 @@ export function useRepertoires(store: RepertoireStore) {
     [markExported, update],
   );
 
+  const remove = useCallback(
+    async (id: string) => {
+      await store.remove(id);
+      await refresh();
+    },
+    [store, refresh],
+  );
+
   const hasUnexportedChanges = (repertoire: Repertoire) =>
     exported.get(repertoire.id) !== repertoire;
 
-  return { repertoires, add, update, markExported, hasUnexportedChanges };
+  return { repertoires, add, update, remove, markExported, hasUnexportedChanges };
 }

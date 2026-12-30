@@ -15,6 +15,12 @@ body {
   margin: 0;
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 h1,
 h2 {
   margin: 0;
@@ -108,6 +114,9 @@ nav button {
 }
 
 main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 1.25rem;
 }
 
@@ -242,4 +251,127 @@ fieldset {
 
 .actions {
   justify-content: flex-end;
+}
+
+.graph-screen {
+  position: relative;
+  flex: 1;
+  min-height: 24rem;
+}
+
+/* Above the graph, which is also positioned. */
+.graph-screen > button {
+  z-index: 1;
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+.graph {
+  position: absolute;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.graph:active {
+  cursor: grabbing;
+}
+
+.graph text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  user-select: none;
+}
+
+.graph .ring {
+  fill: none;
+  stroke: #ddd6c8;
+  stroke-width: 1.5;
+}
+
+.graph .edge-label {
+  font-weight: 600;
+  fill: #5a5347;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4;
+}
+
+.graph .edge {
+  fill: none;
+  stroke: #aaa294;
+  stroke-width: 1.5;
+}
+
+.graph .node,
+.graph .badge {
+  cursor: pointer;
+}
+
+.graph .node circle {
+  fill: #fff;
+  stroke: #8a8274;
+  stroke-width: 1.5;
+}
+
+.graph .node text {
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.graph .node.black circle {
+  fill: #3b3732;
+  stroke: #3b3732;
+}
+
+.graph .node.black text {
+  fill: #fff;
+}
+
+.graph .node.start circle {
+  fill: var(--selected);
+}
+
+.graph .node.current circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.graph .badge circle {
+  fill: #f2c14e;
+  stroke: #7a5a0c;
+}
+
+.graph .badge text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #3a2b05;
+}
+
+.graph .node:hover circle,
+.graph .node:focus-visible circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.graph .node.highlighted circle,
+.graph .badge.highlighted circle,
+.graph .badge:focus-visible circle {
+  stroke: #d1495b;
+  stroke-width: 4;
+}
+
+.graph .badge.highlighted circle {
+  stroke-width: 2.5;
+}
+
+.graph g:focus {
+  outline: none;
 }

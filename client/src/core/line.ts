@@ -29,3 +29,10 @@ export function withoutPositions(line: Line, removed: ReadonlySet<PositionKey>):
   const index = line.moves.findIndex((move) => removed.has(move.to));
   return index === -1 ? line : goTo({ ...line, moves: line.moves.slice(0, index) }, line.cursor);
 }
+
+/** Goes to a position, keeping the current line if it already passes through it. */
+export function openPosition(line: Line, key: PositionKey, path: readonly RepertoireMove[]): Line {
+  if (path.length === 0) return goTo(line, 0);
+  const index = line.moves.findIndex((move) => move.to === key);
+  return index === -1 ? { moves: path, cursor: path.length } : goTo(line, index + 1);
+}

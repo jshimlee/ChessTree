@@ -23,5 +23,13 @@ export function Board({ config }: { config: Config }) {
     api.current?.set(config);
   }, [config]);
 
-  return <div ref={element} className="board" />;
+  // chessground remembers where the board is and only notices scrolling and
+  // resizing, so clicks would miss if content above the board changed height.
+  const forgetBounds = () => api.current?.state.dom.bounds.clear();
+
+  return (
+    <div onMouseDownCapture={forgetBounds} onTouchStartCapture={forgetBounds}>
+      <div ref={element} className="board" />
+    </div>
+  );
 }

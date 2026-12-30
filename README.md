@@ -38,10 +38,18 @@ Export writes each move once. When lines transpose, the continuation appears und
 
 Repertoires live in memory only, so export before you refresh or close the page.
 
+## Graph
+
+Each circle is a position, named after the move that reaches it on its main path, and each ring is one half-move further from the start. White's moves are white and Black's are dark. Click a circle to open its position on the board.
+
+When lines transpose, the other ways into a position are drawn as edges labeled with their move. One that would cross another edge, sweep too far around, or not lead exactly one ring outward appears as a numbered badge on both of its positions instead. Hover a badge to highlight the other end, or click it to go there.
+
+`examples/` has two repertoires to import: one with many transpositions and one with a loop.
+
 ## Milestones
 
 1. Move tree and board (done)
-2. Graph
+2. Graph (done)
 3. Explorer and engine
 4. Training
 
