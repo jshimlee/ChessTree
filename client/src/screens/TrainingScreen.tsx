@@ -1,3 +1,129 @@
-export function TrainingScreen() {
-  return <p>Training arrives in Milestone 4.</p>;
+import { useCallback, useEffect, useState } from 'react';
+import { PlayableBoard } from '../board/PlayableBoard.tsx';
+import { START_KEY } from '../core/position.ts';
+import {
+  attempt,
+  type Drill,
+  pickPath,
+  playOpponentMove,
+  resultOf,
+  retry,
+  reveal,
+  startDrill,
+  turnIn,
+} from '../core/training.ts';
+import type { Repertoire, RepertoireMove } from '../core/types.ts';
+import { numberMoves } from '../panels/format.ts';
+
+const OPPONENT_DELAY_MS = 600;
+
+function newDrill(repertoire: Repertoire): Drill | undefined {
+  const path = pickPath(repertoire, Math.random);
+  return path && startDrill(repertoire.side, path);
+}
+
+export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
+  const [drill, setDrill] = useState(() => newDrill(repertoire));
+
+  useEffect(() => {
+    if (!drill || turnIn(drill) !== 'opponent') return;
+    const timer = setTimeout(() => setDrill(playOpponentMove(drill)), OPPONENT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [drill]);
+
+  // Changes with every attempt, which makes the board take back a refused move.
+  const onMove = useCallback(
+    (move: RepertoireMove) => setDrill(drill && attempt(drill, repertoire, move)),
+    [drill, repertoire],
+  );
+
+  if (!drill) {
+    return <p>There is nothing to train yet. Add a line with at least one of your own moves.</p>;
+  }
+
+  const lastMove = drill.path[drill.played - 1];
+  const turn = turnIn(drill);
+  return (
+    <div className="board-screen">
+      <PlayableBoard
+        position={lastMove?.to ?? START_KEY}
+        orientation={drill.side}
+        lastMove={lastMove}
+        onMove={onMove}
+        locked={turn !== 'user'}
+        highlight={drill.revealed ? drill.path[drill.played] : undefined}
+      />
+      <div className="side-panel">
+        <section aria-label="Training">
+          <h2>{turn === 'finished' ? 'Line complete' : 'Play your move'}</h2>
+          <div className="feedback" role="status">
+            {turn === 'finished' ? (
+              <Result drill={drill} />
+            ) : (
+              <Feedback drill={drill} onChange={setDrill} />
+            )}
+          </div>
+          {turn === 'finished' && (
+            <button type="button" className="primary" onClick={() => setDrill(newDrill(repertoire))}>
+              Another line
+            </button>
+          )}
+        </section>
+        <section aria-label="Moves so far">
+          <h2>Moves so far</h2>
+          <p className={drill.played === 0 ? 'muted' : undefined}>
+            {drill.played === 0
+              ? 'None yet.'
+              : numberMoves(drill.path.slice(0, drill.played).map((move) => move.san), 0)}
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Feedback({ drill, onChange }: { drill: Drill; onChange: (drill: Drill) => void }) {
+  const { feedback, revealed, path, played } = drill;
+  if (feedback?.kind === 'wrong') {
+    return (
+      <>
+        <p className="wrong">{feedback.move.san} is not in your repertoire here.</p>
+        <div className="toolbar">
+          <button type="button" onClick={() => onChange(retry(drill))}>
+            Retry
+          </button>
+          {!revealed && (
+            <button type="button" onClick={() => onChange(reveal(drill))}>
+              Reveal
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
+  if (feedback?.kind === 'alternative') {
+    return (
+      <p className="correct">
+        {feedback.move.san} is correct too. This line continues with {path[played]!.san}, so play that.
+      </p>
+    );
+  }
+  if (revealed) return <p>The move is {path[played]!.san}. Play it to continue.</p>;
+  if (feedback) return <p className="correct">{feedback.move.san} is correct.</p>;
+  return null;
+}
+
+function Result({ drill }: { drill: Drill }) {
+  const { total, correct, missed } = resultOf(drill);
+  if (missed.length === 0) {
+    return <p className="correct">You got every move right the first time.</p>;
+  }
+  return (
+    <>
+      <p>
+        {correct} of {total} moves right the first time.
+      </p>
+      <div>To review: {missed.map(({ ply, move }) => numberMoves([move.san], ply)).join(', ')}</div>
+    </>
+  );
 }

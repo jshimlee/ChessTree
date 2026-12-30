@@ -1,4 +1,21 @@
-/** What the server sends to the client. Types only, so neither side depends on the other. */
+/** What the client and server send each other. */
+
+export const databases = ['lichess', 'masters'] as const;
+export type Database = (typeof databases)[number];
+
+export const speeds = ['bullet', 'blitz', 'rapid', 'classical'] as const;
+export type Speed = (typeof speeds)[number];
+
+/** Each group runs from its rating up to the next one. */
+export const ratings = ['0', '1000', '1200', '1400', '1600', '1800', '2000', '2200', '2500'] as const;
+export type Rating = (typeof ratings)[number];
+
+/** Which games the explorer counts. Speeds and ratings only apply to Lichess games. */
+export interface ExplorerFilter {
+  database: Database;
+  speeds: Speed[];
+  ratings: Rating[];
+}
 
 export interface ExplorerMove {
   san: string;

@@ -1,8 +1,8 @@
-import type { EngineScore, ExplorerMove, ExplorerResult } from '../../shared/api.ts';
+import type { EngineScore, ExplorerFilter, ExplorerMove, ExplorerResult } from '../../shared/api.ts';
 import { ServiceError } from './errors.ts';
 import { createSerialQueue } from './serial.ts';
 
-const EXPLORER_URL = 'https://explorer.lichess.org/lichess';
+const EXPLORER_URL = 'https://explorer.lichess.org';
 const CLOUD_EVAL_URL = 'https://lichess.org/api/cloud-eval';
 /** Lichess asks every client to identify itself. */
 const USER_AGENT = 'chess-repertoire-trainer (self-hosted)';
@@ -16,7 +16,7 @@ export interface CloudEval {
 }
 
 export interface LichessClient {
-  explore(fen: string, signal: AbortSignal): Promise<ExplorerResult>;
+  explore(fen: string, filter: ExplorerFilter, signal: AbortSignal): Promise<ExplorerResult>;
   /** Undefined when Lichess has not analyzed the position. */
   cloudEval(fen: string, lines: number, signal: AbortSignal): Promise<CloudEval | undefined>;
 }
@@ -58,7 +58,7 @@ export function createLichessClient(
   }
 
   return {
-    async explore(fen, signal) {
+    async explore(fen, { database, speeds, ratings }, signal) {
       if (!token) {
         throw new ServiceError(
           'token-missing',
@@ -66,8 +66,17 @@ export function createLichessClient(
         );
       }
       const response = await request(
-        EXPLORER_URL,
-        { variant: 'standard', fen, topGames: '0', recentGames: '0' },
+        `${EXPLORER_URL}/${database}`,
+        {
+          fen,
+          topGames: '0',
+          ...(database === 'lichess' && {
+            variant: 'standard',
+            recentGames: '0',
+            speeds: speeds.join(),
+            ratings: ratings.join(),
+          }),
+        },
         { Authorization: `Bearer ${token}` },
         signal,
       );

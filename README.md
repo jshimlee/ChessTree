@@ -22,6 +22,8 @@ The opening explorer needs a free Lichess token. Everything else works without o
 3. Copy `.env.example` to `.env` and paste the token after `LICHESS_TOKEN=`.
 4. Restart `npm run dev`.
 
+Choose between Lichess and master games above the results. Lichess games can be filtered by time control and average rating, and the browser remembers your choice.
+
 The token stays on the server and git ignores `.env`.
 
 ### Engine
@@ -63,12 +65,16 @@ When lines transpose, the other ways into a position are drawn as edges labeled 
 
 `examples/` has two repertoires to import: one with many transpositions and one with a loop.
 
+## Training
+
+Each drill follows a random line from the start to a random end of the repertoire. The app plays the opponent's moves and you play yours from memory. Another move from your repertoire counts as correct, but the board then points out the move this line needs.
+
 ## Milestones
 
 1. Move tree and board (done)
 2. Graph (done)
 3. Explorer and engine (done)
-4. Training
+4. Training (done)
 
 ## License
 

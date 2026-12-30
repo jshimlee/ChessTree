@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ExplorerFilter } from '../../shared/api.ts';
 import { createLichessClient } from './lichess.ts';
 
 const FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const filter: ExplorerFilter = { database: 'lichess', speeds: ['blitz', 'rapid'], ratings: ['1800'] };
 const never = new AbortController().signal;
 
 const answering = (status: number, body: unknown = {}) =>
@@ -13,16 +15,29 @@ describe('explorer', () => {
   it('sends the token and keeps only what the app uses', async () => {
     const move = { uci: 'e2e4', san: 'e4', white: 5, draws: 1, black: 4, averageRating: 1500 };
     const fetchImpl = answering(200, { opening: null, moves: [move], white: 5, topGames: [] });
-    const result = await createLichessClient('abc', fetchImpl).explore(FEN, never);
+    const result = await createLichessClient('abc', fetchImpl).explore(FEN, filter, never);
     expect(result).toEqual({ opening: null, moves: [{ san: 'e4', white: 5, draws: 1, black: 4 }] });
     const [url, init] = fetchImpl.mock.calls[0]!;
     expect(new URL(String(url)).searchParams.get('fen')).toBe(FEN);
     expect(new Headers(init!.headers).get('Authorization')).toBe('Bearer abc');
   });
 
+  it('asks for the chosen games', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ opening: null, moves: [] }));
+    const client = createLichessClient('abc', fetchImpl);
+    await client.explore(FEN, filter, never);
+    await client.explore(FEN, { ...filter, database: 'masters' }, never);
+    const [lichess, masters] = fetchImpl.mock.calls.map(([url]) => new URL(String(url)));
+    expect(lichess!.pathname).toBe('/lichess');
+    expect(lichess!.searchParams.get('speeds')).toBe('blitz,rapid');
+    expect(lichess!.searchParams.get('ratings')).toBe('1800');
+    expect(masters!.pathname).toBe('/masters');
+    expect(masters!.searchParams.has('speeds')).toBe(false);
+  });
+
   it('does not contact Lichess without a token', async () => {
     const fetchImpl = answering(200);
-    await expect(createLichessClient(undefined, fetchImpl).explore(FEN, never)).rejects.toMatchObject(
+    await expect(createLichessClient(undefined, fetchImpl).explore(FEN, filter, never)).rejects.toMatchObject(
       { code: 'token-missing' },
     );
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -34,27 +49,27 @@ describe('explorer', () => {
     [429, 'rate-limited'],
   ])('reports status %i as %s', async (status, code) => {
     const client = createLichessClient('abc', answering(status));
-    await expect(client.explore(FEN, never)).rejects.toMatchObject({ code });
+    await expect(client.explore(FEN, filter, never)).rejects.toMatchObject({ code });
   });
 
   it('reports a network failure', async () => {
     const client = createLichessClient('abc', async () => Promise.reject(new TypeError('offline')));
-    await expect(client.explore(FEN, never)).rejects.toMatchObject({ code: 'unreachable' });
+    await expect(client.explore(FEN, filter, never)).rejects.toMatchObject({ code: 'unreachable' });
   });
 
   it('waits a minute after being rate limited, without blocking the other host', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const fetchImpl = answering(429);
     const client = createLichessClient('abc', fetchImpl);
-    await expect(client.explore(FEN, never)).rejects.toMatchObject({ code: 'rate-limited' });
-    await expect(client.explore(FEN, never)).rejects.toMatchObject({ code: 'rate-limited' });
+    await expect(client.explore(FEN, filter, never)).rejects.toMatchObject({ code: 'rate-limited' });
+    await expect(client.explore(FEN, filter, never)).rejects.toMatchObject({ code: 'rate-limited' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
 
     fetchImpl.mockImplementation(async () => Response.json({ opening: null, moves: [], pvs: [] }));
     await client.cloudEval(FEN, 3, never);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(61_000);
-    await expect(client.explore(FEN, never)).resolves.toEqual({ opening: null, moves: [] });
+    await expect(client.explore(FEN, filter, never)).resolves.toEqual({ opening: null, moves: [] });
   });
 });
 

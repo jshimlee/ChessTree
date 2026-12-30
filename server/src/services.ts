@@ -1,6 +1,7 @@
-import type { EngineResult, ExplorerResult } from '../../shared/api.ts';
+import type { EngineResult, ExplorerFilter, ExplorerResult } from '../../shared/api.ts';
 import type { Cache } from './cache.ts';
 import { ServiceError } from './errors.ts';
+import { filterKey } from './filter.ts';
 import type { LichessClient } from './lichess.ts';
 import { parsePosition, toSan } from './position.ts';
 import type { Engine } from './stockfish.ts';
@@ -11,19 +12,20 @@ const MAX_LINE_MOVES = 12;
 const EXPLORER_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface Services {
-  explore(fen: unknown, signal: AbortSignal): Promise<ExplorerResult>;
+  explore(fen: unknown, filter: ExplorerFilter, signal: AbortSignal): Promise<ExplorerResult>;
   evaluate(fen: unknown, signal: AbortSignal): Promise<EngineResult>;
 }
 
 export function createServices(cache: Cache, lichess: LichessClient, engine: Engine): Services {
   return {
-    async explore(fen, signal) {
+    async explore(fen, filter, signal) {
       const position = parsePosition(fen);
-      const cached = cache.get<ExplorerResult>('explorer', position.key);
+      const kind = `explorer:${filterKey(filter)}`;
+      const cached = cache.get<ExplorerResult>(kind, position.key);
       if (cached && Date.now() - cached.savedAt < EXPLORER_MAX_AGE_MS) return cached.value;
       try {
-        const result = await lichess.explore(position.fen, signal);
-        cache.set('explorer', position.key, result);
+        const result = await lichess.explore(position.fen, filter, signal);
+        cache.set(kind, position.key, result);
         return result;
       } catch (error) {
         // Old numbers are more useful than none.

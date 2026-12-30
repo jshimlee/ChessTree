@@ -1,5 +1,5 @@
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import type { MoveId, PositionKey, RepertoireMove } from './types.ts';
+import type { MoveId, PositionKey, RepertoireMove, Side } from './types.ts';
 
 /**
  * Identifies a position by placement, side to move, castling rights and en
@@ -11,6 +11,10 @@ export function positionKey(chess: Chess): PositionKey {
 }
 
 export const START_KEY: PositionKey = positionKey(new Chess(DEFAULT_POSITION));
+
+export function turnOf(key: PositionKey): Side {
+  return key.split(' ')[1] === 'w' ? 'white' : 'black';
+}
 
 /** Restores a full FEN, with placeholder counters, from a key. */
 export function keyToFen(key: PositionKey): string {

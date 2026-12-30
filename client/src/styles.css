@@ -199,6 +199,50 @@ main {
   gap: 0.75rem;
 }
 
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.choices .muted {
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.choices button {
+  padding: 0.2rem 0.55rem;
+}
+
+.choices button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #dcebe2;
+}
+
+.filters summary {
+  cursor: pointer;
+}
+
+.filters .choices {
+  margin-top: 0.6rem;
+}
+
+.feedback {
+  min-height: 5rem;
+}
+
+.feedback .correct {
+  color: var(--accent);
+}
+
+.feedback .wrong {
+  color: var(--danger);
+}
+
+.feedback p {
+  font-weight: 600;
+}
+
 .engine-lines {
   display: grid;
   gap: 0.4rem;

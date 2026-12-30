@@ -2,8 +2,10 @@ import type { ExplorerMove, ExplorerResult } from '../../../shared/api.ts';
 import { playMove } from '../core/position.ts';
 import { movesFrom } from '../core/repertoire.ts';
 import type { PositionKey, Repertoire, RepertoireMove } from '../core/types.ts';
+import { ExplorerFilters } from './ExplorerFilters.tsx';
 import { percentages } from './format.ts';
 import { PanelStatus } from './PanelStatus.tsx';
+import { useExplorerFilter } from './useExplorerFilter.ts';
 import { usePositionData } from './usePositionData.ts';
 
 /** Narrower parts of the bar have no room for a number. */
@@ -16,7 +18,15 @@ interface ExplorerPanelProps {
 }
 
 export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelProps) {
-  const [result, retry] = usePositionData<ExplorerResult>('explorer', position);
+  const [filter, setFilter] = useExplorerFilter();
+  const options = new URLSearchParams({
+    database: filter.database,
+    ...(filter.database === 'lichess' && {
+      speeds: filter.speeds.join(),
+      ratings: filter.ratings.join(),
+    }),
+  });
+  const [result, retry] = usePositionData<ExplorerResult>('explorer', position, options.toString());
   const known = new Set(movesFrom(repertoire, position).map((move) => move.san));
 
   function play(san: string) {
@@ -27,6 +37,7 @@ export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelPro
   return (
     <section aria-label="Opening explorer">
       <h2>Opening explorer</h2>
+      <ExplorerFilters filter={filter} onChange={setFilter} />
       {result.status === 'loading' && <PanelStatus message="Loading…" />}
       {result.status === 'failed' && <PanelStatus message={result.message} onRetry={retry} />}
       {result.status === 'ready' && (
@@ -37,7 +48,13 @@ export function ExplorerPanel({ position, repertoire, onPlay }: ExplorerPanelPro
             </p>
           )}
           {result.data.moves.length === 0 ? (
-            <PanelStatus message="No Lichess games reached this position." />
+            <PanelStatus
+              message={
+                filter.database === 'masters'
+                  ? 'No master games reached this position.'
+                  : 'No Lichess games with these filters reached this position.'
+              }
+            />
           ) : (
             <table className="explorer">
               <thead>

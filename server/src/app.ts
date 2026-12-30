@@ -1,15 +1,16 @@
 import Fastify, { type FastifyReply } from 'fastify';
 import type { ErrorResult } from '../../shared/api.ts';
 import { ServiceError } from './errors.ts';
+import { type FilterQuery, parseFilter } from './filter.ts';
 import type { Services } from './services.ts';
 
-type PositionQuery = { Querystring: { fen?: string } };
+type PositionQuery = { Querystring: { fen?: string } & FilterQuery };
 
 export function buildApp({ explore, evaluate }: Services) {
   const app = Fastify();
 
   app.get<PositionQuery>('/api/explorer', (request, reply) =>
-    explore(request.query.fen, abortedWhenClosed(reply)),
+    explore(request.query.fen, parseFilter(request.query), abortedWhenClosed(reply)),
   );
   app.get<PositionQuery>('/api/engine', (request, reply) =>
     evaluate(request.query.fen, abortedWhenClosed(reply)),

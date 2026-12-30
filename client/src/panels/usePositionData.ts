@@ -13,42 +13,43 @@ export type PositionData<T> =
 
 const loading = { status: 'loading' } as const;
 
-/** Loads something about a position from the server, and `retry` to ask again. */
+/**
+ * Loads something about a position from the server, and `retry` to ask again.
+ * `options` are extra query parameters, already encoded.
+ */
 export function usePositionData<T>(
   endpoint: 'explorer' | 'engine',
   position: PositionKey,
+  options = '',
 ): [PositionData<T>, retry: () => void] {
+  const fen = new URLSearchParams({ fen: keyToFen(position) });
+  const url = `/api/${endpoint}?${fen}&${options}`;
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ position: PositionKey; data: PositionData<T> }>();
+  const [result, setResult] = useState<{ url: string; data: PositionData<T> }>();
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const data = await load<T>(endpoint, position, controller.signal);
-      if (!controller.signal.aborted) setResult({ position, data });
+      const data = await load<T>(url, controller.signal);
+      if (!controller.signal.aborted) setResult({ url, data });
     }, SETTLE_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [endpoint, position, attempt]);
+  }, [url, attempt]);
 
   const retry = () => {
     setResult(undefined);
     setAttempt((count) => count + 1);
   };
   // Never show one position's result while another is on the board.
-  return [result?.position === position ? result.data : loading, retry];
+  return [result?.url === url ? result.data : loading, retry];
 }
 
-async function load<T>(
-  endpoint: string,
-  position: PositionKey,
-  signal: AbortSignal,
-): Promise<PositionData<T>> {
+async function load<T>(url: string, signal: AbortSignal): Promise<PositionData<T>> {
   try {
-    const query = new URLSearchParams({ fen: keyToFen(position) });
-    const response = await fetch(`/api/${endpoint}?${query}`, { signal });
+    const response = await fetch(url, { signal });
     const body: unknown = await response.json();
     if (response.ok) return { status: 'ready', data: body as T };
     return { status: 'failed', message: (body as ErrorResult).message };

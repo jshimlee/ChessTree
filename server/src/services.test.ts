@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Cache } from './cache.ts';
 import { ServiceError } from './errors.ts';
+import { parseFilter } from './filter.ts';
 import type { CloudEval, LichessClient } from './lichess.ts';
 import { toSan } from './position.ts';
 import { createServices } from './services.ts';
 import type { Engine } from './stockfish.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const everything = parseFilter({});
 const never = new AbortController().signal;
 const line = (move: string) => ({ score: { cp: 10 }, uciMoves: [move] });
 const three = { depth: 30, lines: ['e2e4', 'd2d4', 'c2c4'].map(line) };
@@ -74,14 +76,36 @@ describe('explore', () => {
   it('caches results, refreshes old ones, and keeps them if Lichess is down', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const { explore, exploreCalls } = setup(offline);
-    await explore(START, never);
-    await explore(START, never);
+    await explore(START, everything, never);
+    await explore(START, everything, never);
     expect(exploreCalls).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(31 * 24 * 60 * 60 * 1000);
     exploreCalls.mockImplementation(offline);
-    await expect(explore(START, never)).resolves.toEqual({ opening: null, moves: [] });
+    await expect(explore(START, everything, never)).resolves.toEqual({ opening: null, moves: [] });
     expect(exploreCalls).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('filters', () => {
+  it('are cached separately, unless they count the same games', async () => {
+    const { explore, exploreCalls } = setup(offline);
+    const filters = [
+      { speeds: 'blitz,rapid' },
+      { speeds: 'rapid,blitz' },
+      { speeds: 'blitz' },
+      { database: 'masters', speeds: 'blitz' },
+      { database: 'masters' },
+    ];
+    for (const filter of filters) await explore(START, parseFilter(filter), never);
+    expect(exploreCalls).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignore unknown values', () => {
+    expect(parseFilter({ database: '../x', speeds: 'blitz,evil', ratings: '7' })).toEqual({
+      ...everything,
+      speeds: ['blitz'],
+    });
   });
 });
 

@@ -205,7 +205,9 @@ export function App({ store }: { store: RepertoireStore }) {
             onOpen={openFromGraph}
           />
         )}
-        {current && screen === 'Training' && <TrainingScreen />}
+        {current && screen === 'Training' && (
+          <TrainingScreen key={current.id} repertoire={current} />
+        )}
       </main>
 
       {dialog?.kind === 'new' && (
