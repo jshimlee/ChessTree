@@ -11,8 +11,12 @@ import {
   layoutGraph,
   pathTo,
 } from '../core/graphLayout.ts';
+import { unansweredPositions } from '../core/expansion.ts';
 import { START_KEY } from '../core/position.ts';
 import type { PositionKey, Repertoire, RepertoireMove } from '../core/types.ts';
+import { ExpandPanel } from '../panels/ExpandPanel.tsx';
+import { IncompleteLines } from '../panels/IncompleteLines.tsx';
+import type { Expansion } from '../panels/useExpansion.ts';
 
 const MAX_SCALE = 3;
 /** Below this, labels are too small to read. */
@@ -23,10 +27,18 @@ interface GraphScreenProps {
   repertoire: Repertoire;
   currentPosition: PositionKey;
   onOpen: (key: PositionKey, path: RepertoireMove[]) => void;
+  expansion: Expansion;
 }
 
-export function GraphScreen({ repertoire, currentPosition, onOpen }: GraphScreenProps) {
+export function GraphScreen({ repertoire, currentPosition, onOpen, expansion }: GraphScreenProps) {
   const layout = useMemo(() => layoutGraph(repertoire), [repertoire]);
+  const incompleteLines = useMemo(
+    () =>
+      unansweredPositions(repertoire)
+        .map((key) => pathTo(layout, key))
+        .sort((a, b) => a.length - b.length),
+    [repertoire, layout],
+  );
   const [hoveredLink, setHoveredLink] = useState<number>();
   /** Stays highlighted after panning, when the badge is no longer under the pointer. */
   const [followedLink, setFollowedLink] = useState<number>();
@@ -108,6 +120,13 @@ export function GraphScreen({ repertoire, currentPosition, onOpen }: GraphScreen
       <button type="button" onClick={fitAll}>
         Show all
       </button>
+      <div className="graph-panels">
+        <ExpandPanel repertoire={repertoire} expansion={expansion} />
+        <IncompleteLines
+          lines={incompleteLines}
+          onOpen={(line) => onOpen(line.at(-1)!.to, line)}
+        />
+      </div>
     </div>
   );
 }

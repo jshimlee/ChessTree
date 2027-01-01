@@ -82,6 +82,20 @@ Each circle is a position, named after the move that reaches it on its main path
 
 When lines transpose, the other ways into a position are drawn as edges labeled with their move. One that would cross another edge, sweep too far around, or not lead exactly one ring outward appears as a numbered badge on both of its positions instead. Hover a badge to highlight the other end, or click it to go there.
 
+### Expand Repertoire
+
+Open **Expand Repertoire** on the graph and choose time controls and average ratings. The app finds the most common opponent move that your repertoire does not cover, at the end of a line or in the middle of one. It adds the move and opens the new position on the board so you can choose your answer.
+
+"Most common" counts games that get there through your lines, by the most played route. A position that many games reach by other move orders counts for no more games than the position before it, so the explorer may show a higher number.
+
+The search starts from the first move and looks up the most common positions first. It stops as soon as nothing left can be more common than what it found. The move is added, and the app goes on to find the next one, even while you are on another screen, so the next click can usually add it at once. It also searches again when you edit the repertoire, because your answer can make another position the most common.
+
+Lichess limits how many positions can be looked up in a row, and then the search pauses for a minute. To avoid that, only positions with your opponent to move are looked up, and none twice. Changing the filters or reloading the page drops the position that was ready, but the server keeps the Lichess results. This needs the Lichess token. The filters are shared with the opening explorer.
+
+### Incomplete lines
+
+When lines end with your opponent's move, **Incomplete lines** on the graph shows how many there are. Open it for the list, shortest first, and click a line to open it on the board and add your answer.
+
 `examples/` has two repertoires to import: one with many transpositions and one with a loop.
 
 ## Training

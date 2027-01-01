@@ -1,6 +1,6 @@
 # ChessTree
 
-A locally hosted web app for building, visualizing and drilling chess opening repertoires. The MVP is complete: board and PGN, graph, explorer and engine, training. Accounts and Chess.com import were added after it. This file replaces the original build prompt. Setup and user-facing behavior are in `README.md`.
+A locally hosted web app for building, visualizing and drilling chess opening repertoires. The MVP is complete: board and PGN, graph, explorer and engine, training. Accounts, Chess.com import and Expand Repertoire were added after it. This file replaces the original build prompt. Setup and user-facing behavior are in `README.md`.
 
 ## Working agreement
 
@@ -26,6 +26,8 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
   - `pgnImport.ts`, `pgnExport.ts`
   - `branchOrder.ts`, `graphLayout.ts`: graph layout
   - `training.ts`: path selection and drill state
+  - `ExpansionQueue.ts`: keeps the next Expand Repertoire move ready
+  - `expansion.ts`: finds the move that Expand Repertoire adds, and opponent moves without an answer
 - `client/src/storage`: `RepertoireStore`, the only access to repertoires. `ServerRepertoireStore.ts` keeps them on the server, and `SaveQueue.ts` orders and retries saves. `useAccounts.ts` keeps the usernames in the browser.
 - `client/src/board`, `panels`, `screens`, `components`: UI
 - `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`; `chesscom.ts` (API and PGN reading), `importer.ts` (background import), `games.ts` (imported games), `repertoires.ts` (repertoire database)
@@ -54,6 +56,19 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - All nodes are one size, on evenly spaced concentric rings by shortest distance from the start. Rings must look clearly different from edges.
 - Draw an edge only if it goes one ring outward, crosses nothing and is not too long (`MAX_ARC`). Main-path edges are always drawn. Every other move becomes a numbered badge on both nodes.
 - Nodes, badges and labels must not overlap. The tests check this.
+
+**Expand Repertoire** (box on the graph screen)
+- Adds the most common opponent move to a position outside the repertoire, at a leaf or in the middle of a line, then opens the new position on the board.
+- "Common" means games that arrive through the repertoire, by the most played route. Raw counts cannot be used: they include other move orders, so a position can have more games than the one before it, and no early stop would be safe. A position is capped at the count of the one before it.
+- The search goes from the start, most common position first, and stops when no position left can beat the best move found.
+- Lichess's rate limit is what makes searches slow, so save requests. Only positions with the opponent to move are looked up, and `ExpansionQueue` remembers the answers, so a new search asks only about new positions. It still walks from the start, which takes no requests and stays right after any edit.
+- A reply that transposes to a repertoire position is followed, not added.
+- The client asks `/api/explorer` for one position at a time, and waits a minute when rate limited. Searches go on when the user leaves the graph screen, but then the move found is kept instead of added.
+- Once the user has asked for a move, the next one is always kept ready: the app searches again by itself when a move is added or the repertoire is edited. Never add a ready move found for an older version of the repertoire or for other filters.
+- It always uses the Lichess database. Time controls and ratings are shared with the explorer's filter.
+
+**Incomplete lines** (list on the graph screen)
+- A line is incomplete when it ends with the opponent's move and the game is not over. The list shows their number and is hidden when there are none. Clicking one opens it on the board.
 
 **Lichess and engine**
 - The token stays on the server. The explorer requires it. Cloud eval works without it, but send it there too: its daily limit is per account with a token, and shared by the whole network without one.

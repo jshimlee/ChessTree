@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { RenameDialog, RepertoireDialog } from './components/RepertoireDialog.tsx';
 import { currentPosition, emptyLine, type Line, openPosition } from './core/line.ts';
+import { layoutGraph, pathTo } from './core/graphLayout.ts';
 import { exportPgn } from './core/pgnExport.ts';
 import { importPgn, type PgnImport } from './core/pgnImport.ts';
 import { createRepertoire } from './core/repertoire.ts';
 import type { PositionKey, Repertoire, RepertoireMove, Side } from './core/types.ts';
 import { downloadPgn } from './download.ts';
 import { PanelStatus } from './panels/PanelStatus.tsx';
+import { useExpansion } from './panels/useExpansion.ts';
 import { AccountScreen } from './screens/AccountScreen.tsx';
 import { BoardScreen } from './screens/BoardScreen.tsx';
 import { GraphScreen } from './screens/GraphScreen.tsx';
@@ -77,6 +79,11 @@ export function App({ store }: { store: RepertoireStore }) {
     },
     [line, setCurrentLine],
   );
+
+  const expansion = useExpansion(current, (expanded, move) => {
+    update(expanded);
+    openFromGraph(move.to, pathTo(layoutGraph(expanded), move.to));
+  });
 
   function open(repertoire: Repertoire) {
     setDialog(undefined);
@@ -249,6 +256,7 @@ export function App({ store }: { store: RepertoireStore }) {
             repertoire={current}
             currentPosition={currentPosition(line)}
             onOpen={openFromGraph}
+            expansion={expansion}
           />
         )}
         {current && screen === 'Training' && (

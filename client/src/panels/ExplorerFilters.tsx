@@ -1,6 +1,7 @@
 import {
   type Database,
   databases,
+  type ExplorerFilter,
   type Rating,
   ratings,
   speeds,
@@ -57,23 +58,45 @@ export function ExplorerFilters({ filter, onChange, canChooseSites }: ExplorerFi
             {summarize(filter.speeds, speeds, 'speeds')}
             {!isPlayer && `, ${summarize(filter.ratings, ratings, 'ratings')}`}
           </summary>
-          <Choices
-            label="Time control"
-            options={speeds}
-            selected={filter.speeds}
-            labelOf={(speed) => speedLabels[speed]}
-            onChange={(next) => onChange({ ...filter, speeds: next })}
+          <GameChoices
+            filter={filter}
+            onChange={(next) => onChange({ ...filter, ...next })}
+            hideRatings={isPlayer}
           />
-          {!isPlayer && (
-            <Choices
-              label="Average rating"
-              options={ratings}
-              selected={filter.ratings}
-              labelOf={ratingLabel}
-              onChange={(next) => onChange({ ...filter, ratings: next })}
-            />
-          )}
         </details>
+      )}
+    </>
+  );
+}
+
+type GameFilter = Pick<ExplorerFilter, 'speeds' | 'ratings'>;
+
+interface GameChoicesProps {
+  filter: GameFilter;
+  onChange: (filter: GameFilter) => void;
+  hideRatings?: boolean;
+}
+
+/** Time controls and ratings. */
+export function GameChoices({ filter, onChange, hideRatings = false }: GameChoicesProps) {
+  const { speeds: chosenSpeeds, ratings: chosenRatings } = filter;
+  return (
+    <>
+      <Choices
+        label="Time control"
+        options={speeds}
+        selected={chosenSpeeds}
+        labelOf={(speed) => speedLabels[speed]}
+        onChange={(next) => onChange({ speeds: next, ratings: chosenRatings })}
+      />
+      {!hideRatings && (
+        <Choices
+          label="Average rating"
+          options={ratings}
+          selected={chosenRatings}
+          labelOf={ratingLabel}
+          onChange={(next) => onChange({ speeds: chosenSpeeds, ratings: next })}
+        />
       )}
     </>
   );
