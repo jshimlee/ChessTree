@@ -1,20 +1,20 @@
 import type { EngineResult } from '../../../shared/api.ts';
-import type { PositionKey } from '../core/types.ts';
 import { favorsWhite, formatScore, numberMoves } from './format.ts';
 import { PanelStatus } from './PanelStatus.tsx';
-import { usePositionData } from './usePositionData.ts';
+import type { PositionData } from './usePositionData.ts';
 
 const sources = { lichess: 'Lichess cloud', stockfish: 'Local Stockfish' };
 
 interface EnginePanelProps {
-  position: PositionKey;
+  result: PositionData<EngineResult>;
+  onRetry: () => void;
   /** Half-moves played on the board, for move numbers. */
   ply: number;
+  /** Receives the moves of a line from the position on the board up to the clicked one. */
+  onPlay: (sans: string[]) => void;
 }
 
-export function EnginePanel({ position, ply }: EnginePanelProps) {
-  const [result, retry] = usePositionData<EngineResult>('engine', position);
-
+export function EnginePanel({ result, onRetry, ply, onPlay }: EnginePanelProps) {
   return (
     <section aria-label="Engine">
       <div className="panel-title">
@@ -26,18 +26,27 @@ export function EnginePanel({ position, ply }: EnginePanelProps) {
         )}
       </div>
       {result.status === 'loading' && <PanelStatus message="Analyzing…" />}
-      {result.status === 'failed' && <PanelStatus message={result.message} onRetry={retry} />}
+      {result.status === 'failed' && <PanelStatus message={result.message} onRetry={onRetry} />}
       {result.status === 'ready' && (
         <ol className="engine-lines">
           {result.data.lines.map(({ score, moves }, index) => {
-            const text = numberMoves(moves, ply);
+            const labels = numberMoves(moves, ply);
             return (
               <li key={index}>
                 <span className={`score ${favorsWhite(score) ? 'white' : 'black'}`}>
                   {formatScore(score)}
                 </span>
-                <span className="moves" title={text}>
-                  {text}
+                <span className="moves" title={labels.join(' ')}>
+                  {labels.map((label, played) => (
+                    // Different moves can have the same label, so only the index is unique.
+                    <button
+                      key={played}
+                      type="button"
+                      onClick={() => onPlay(moves.slice(0, played + 1))}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </span>
               </li>
             );

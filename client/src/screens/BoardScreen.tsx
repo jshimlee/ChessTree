@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { EngineResult } from '../../../shared/api.ts';
+import { type ArrowKind, arrowKinds, arrowsFor } from '../board/arrows.ts';
 import { PlayableBoard } from '../board/PlayableBoard.tsx';
+import { useShownArrows } from '../board/useShownArrows.ts';
+import { Choices } from '../components/Choices.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { currentPosition, goTo, type Line, play, withoutPositions } from '../core/line.ts';
-import { START_KEY } from '../core/position.ts';
+import { playMoves, START_KEY } from '../core/position.ts';
 import { addLine, deletePosition, movesFrom, positionsRemovedWith } from '../core/repertoire.ts';
 import type { Repertoire, RepertoireMove } from '../core/types.ts';
 import { EnginePanel } from '../panels/EnginePanel.tsx';
 import { ExplorerPanel } from '../panels/ExplorerPanel.tsx';
 import { plural } from '../panels/format.ts';
+import { usePositionData } from '../panels/usePositionData.ts';
+
+const arrowLabels: Record<ArrowKind, string> = { repertoire: 'Repertoire', engine: 'Stockfish' };
 
 interface BoardScreenProps {
   repertoire: Repertoire;
@@ -25,6 +32,14 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
   const newMoveCount = new Set(
     line.moves.filter((move) => !repertoire.moves.has(move.id)).map((move) => move.id),
   ).size;
+
+  const [engine, retryEngine] = usePositionData<EngineResult>('engine', position);
+  const bestSan = engine.status === 'ready' ? engine.data.lines[0]?.moves[0] : undefined;
+  const [shownArrows, setShownArrows] = useShownArrows();
+  const arrows = useMemo(
+    () => arrowsFor(repertoire, position, bestSan, shownArrows),
+    [repertoire, position, bestSan, shownArrows],
+  );
 
   const playMove = useCallback(
     (move: RepertoireMove) => onLineChange(play(line, move)),
@@ -61,6 +76,7 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
           orientation={repertoire.side}
           lastMove={line.moves[line.cursor - 1]}
           onMove={playMove}
+          arrows={arrows}
         />
         <div className="toolbar">
           <button type="button" disabled={line.cursor === 0} onClick={() => onLineChange(goTo(line, 0))}>
@@ -80,6 +96,14 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
           >
             Forward
           </button>
+          <Choices
+            label="Arrows"
+            options={arrowKinds}
+            selected={shownArrows}
+            labelOf={(kind) => arrowLabels[kind]}
+            onChange={setShownArrows}
+            allowNone
+          />
         </div>
       </div>
 
@@ -142,7 +166,12 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
           </button>
         </section>
 
-        <EnginePanel position={position} ply={line.cursor} />
+        <EnginePanel
+          result={engine}
+          onRetry={retryEngine}
+          ply={line.cursor}
+          onPlay={(sans) => onLineChange(playMoves(position, sans).reduce(play, line))}
+        />
         <ExplorerPanel position={position} repertoire={repertoire} onPlay={playMove} />
       </div>
 

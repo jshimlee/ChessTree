@@ -12,15 +12,13 @@ export function favorsWhite(score: EngineScore): boolean {
   return ('mate' in score ? score.mate : score.cp) >= 0;
 }
 
-/** Adds move numbers. `ply` is how many half-moves were played before the first. */
-export function numberMoves(sans: readonly string[], ply: number): string {
-  return sans
-    .map((san, index) => {
-      const number = Math.floor((ply + index) / 2) + 1;
-      if ((ply + index) % 2 === 0) return `${number}. ${san}`;
-      return index === 0 ? `${number}... ${san}` : san;
-    })
-    .join(' ');
+/** Adds move numbers to the moves that need one. `ply` is how many half-moves were played before the first. */
+export function numberMoves(sans: readonly string[], ply: number): string[] {
+  return sans.map((san, index) => {
+    const number = Math.floor((ply + index) / 2) + 1;
+    if ((ply + index) % 2 === 0) return `${number}. ${san}`;
+    return index === 0 ? `${number}... ${san}` : san;
+  });
 }
 
 /** Whole percentages that add up to exactly 100. */

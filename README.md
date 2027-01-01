@@ -24,7 +24,7 @@ The opening explorer needs a free Lichess token, except for imported Chess.com g
 
 Choose between Lichess and master games above the results. Lichess games can be filtered by time control and average rating, and the browser remembers your choice.
 
-**Player** shows your own games, counting only those you played as your repertoire's side. Add your usernames on the Account screen first.
+**Player** shows your own games, counting only those you played as your repertoire's side. Add your usernames on the Account screen first. With both accounts, **Games from** chooses whether to count Lichess, Chess.com or both.
 
 The token stays on the server and git ignores `.env`.
 
@@ -55,18 +55,26 @@ npm run build
 
 - `client/src/core`: chess and repertoire logic, with no React or storage
 - `client/src/components`: shared dialogs and form controls
-- `client/src/storage`: the `RepertoireStore` interface and its in-memory implementation
+- `client/src/storage`: the `RepertoireStore` interface and its server-backed implementation
 - `client/src/board`: the playable board, built on chessground
 - `client/src/panels`: engine and explorer panels
 - `client/src/screens`: Board, Graph, Training and Account screens
-- `server/src`: API server, which holds the Lichess token, runs Stockfish, imports Chess.com games and caches results
+- `server/src`: API server, which holds the Lichess token, runs Stockfish, imports Chess.com games, caches results and stores repertoires
 - `shared`: types for what the server sends
 
 ## PGN files
 
 Export writes each move once. When lines transpose, the continuation appears under only one of them, and importing merges them again. Importing a file with several games merges them into one repertoire. Comments and annotations are not kept.
 
-Repertoires live in memory only, so export before you refresh or close the page.
+## Saving
+
+Every change to a repertoire is saved at once on the server, in `server/data/repertoires.sqlite`, and is there again after a refresh or restart. Moves on the board that you have not added to the repertoire are not saved. Unlike the cache, this file cannot be rebuilt, so export a PGN or copy the file (with the server stopped) as a backup. "Unexported changes" means the repertoire differs from its last export.
+
+If the server stops answering, the app says so and keeps your changes in the page until they can be saved. Edit in one tab at a time: the last tab to save a repertoire replaces what another tab saved.
+
+## Board
+
+Blue arrows are the repertoire's moves from the position. A green arrow is the engine's top move, shown only when it is not in the repertoire. The **Arrows** buttons under the board turn each kind on or off. With the repertoire arrows off, the engine's top move always has an arrow. Click a move in an engine line to play the line up to that move.
 
 ## Graph
 

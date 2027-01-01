@@ -1,28 +1,32 @@
 import {
   type Database,
   databases,
-  type ExplorerFilter,
   type Rating,
   ratings,
   speeds,
 } from '../../../shared/api.ts';
 import { Choices } from '../components/Choices.tsx';
+import { type Site, sites } from '../storage/useAccounts.ts';
 import { speedLabels } from './format.ts';
+import type { PanelFilter } from './useExplorerFilter.ts';
 
 const databaseLabels: Record<Database, string> = {
   lichess: 'Lichess',
   masters: 'Masters',
   player: 'Player',
 };
+const siteLabels: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.com' };
 const ratingLabel = (rating: Rating) =>
   rating === '0' ? 'Under 1000' : rating === ratings.at(-1) ? `${rating}+` : rating;
 
 interface ExplorerFiltersProps {
-  filter: ExplorerFilter;
-  onChange: (filter: ExplorerFilter) => void;
+  filter: PanelFilter;
+  onChange: (filter: PanelFilter) => void;
+  /** Whether the user has accounts on both sites to choose from. */
+  canChooseSites: boolean;
 }
 
-export function ExplorerFilters({ filter, onChange }: ExplorerFiltersProps) {
+export function ExplorerFilters({ filter, onChange, canChooseSites }: ExplorerFiltersProps) {
   const isPlayer = filter.database === 'player';
   return (
     <>
@@ -38,6 +42,15 @@ export function ExplorerFilters({ filter, onChange }: ExplorerFiltersProps) {
           </button>
         ))}
       </div>
+      {isPlayer && canChooseSites && (
+        <Choices
+          label="Games from"
+          options={sites}
+          selected={filter.sites}
+          labelOf={(site) => siteLabels[site]}
+          onChange={(next) => onChange({ ...filter, sites: next })}
+        />
+      )}
       {filter.database !== 'masters' && (
         <details className="filters">
           <summary>

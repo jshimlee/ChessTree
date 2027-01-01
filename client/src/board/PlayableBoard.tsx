@@ -1,11 +1,18 @@
 import { Chess } from 'chess.js';
 import type { Config } from 'chessground/config';
+import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { useMemo, useState } from 'react';
 import { type BoardMove, keyToFen, playMove, turnOf } from '../core/position.ts';
 import type { PositionKey, RepertoireMove, Side } from '../core/types.ts';
 import { Board } from './Board.tsx';
 import { PromotionPicker } from './PromotionPicker.tsx';
+
+export interface Arrow {
+  move: RepertoireMove;
+  /** The name of a chessground brush. The pale ones are wide and transparent. */
+  color: 'green' | 'paleBlue' | 'paleGreen';
+}
 
 interface PlayableBoardProps {
   position: PositionKey;
@@ -15,15 +22,17 @@ interface PlayableBoardProps {
   onMove: (move: RepertoireMove) => void;
   /** Ignores input, for example while the opponent moves. */
   locked?: boolean;
-  /** Shown as an arrow. */
-  highlight?: RepertoireMove | undefined;
+  /** Memoize, so that the board only redraws them when they change. */
+  arrows?: readonly Arrow[];
 }
+
+const noArrows: readonly Arrow[] = [];
 
 const squares = (move: RepertoireMove) => [move.uci.slice(0, 2), move.uci.slice(2, 4)] as [Key, Key];
 
 /** A board that accepts any legal move for the side to move. */
 export function PlayableBoard(props: PlayableBoardProps) {
-  const { position, orientation, lastMove, onMove, locked = false, highlight } = props;
+  const { position, orientation, lastMove, onMove, locked = false, arrows = noArrows } = props;
   const [promotion, setPromotion] = useState<BoardMove>();
   const turn = turnOf(position);
 
@@ -56,17 +65,22 @@ export function PlayableBoard(props: PlayableBoardProps) {
           },
         },
       },
-      drawable: {
-        autoShapes: highlight
-          ? [{ orig: squares(highlight)[0], dest: squares(highlight)[1], brush: 'green' }]
-          : [],
-      },
     };
-  }, [position, orientation, turn, lastMove, onMove, promotion, locked, highlight]);
+  }, [position, orientation, turn, lastMove, onMove, promotion, locked]);
+
+  const shapes = useMemo(() => {
+    // Promotions to different pieces look the same. Drawing them twice would look darker.
+    const drawn = new Map<string, DrawShape>();
+    for (const { move, color } of arrows) {
+      const [orig, dest] = squares(move);
+      if (!drawn.has(orig + dest)) drawn.set(orig + dest, { orig, dest, brush: color });
+    }
+    return [...drawn.values()];
+  }, [arrows]);
 
   return (
     <div className="board-frame">
-      <Board config={config} />
+      <Board config={config} shapes={shapes} />
       {promotion && (
         <PromotionPicker
           color={turn}

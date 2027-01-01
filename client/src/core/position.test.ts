@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { keyToFen, positionKey, START_KEY } from './position.ts';
+import { keyToFen, playMoves, positionKey, START_KEY } from './position.ts';
 
 function keyAfter(...moves: string[]) {
   const chess = new Chess();
@@ -38,5 +38,17 @@ describe('positionKey', () => {
   it('round trips through a FEN', () => {
     const key = keyAfter('e4', 'a6', 'e5', 'd5');
     expect(positionKey(new Chess(keyToFen(key)))).toBe(key);
+  });
+});
+
+describe('playMoves', () => {
+  it('plays each move from where the last one ended', () => {
+    const moves = playMoves(keyAfter('e4'), ['e5', 'Nf3']);
+    expect(moves.map((move) => move.uci)).toEqual(['e7e5', 'g1f3']);
+    expect(moves[1]!.to).toBe(keyAfter('e4', 'e5', 'Nf3'));
+  });
+
+  it('stops before an illegal move', () => {
+    expect(playMoves(START_KEY, ['e4', 'e4', 'e5'])).toHaveLength(1);
   });
 });

@@ -2,7 +2,7 @@ import type { ExplorerFilter, ExplorerMove, ExplorerResult } from '../../../shar
 import { playMove } from '../core/position.ts';
 import { movesFrom } from '../core/repertoire.ts';
 import type { PositionKey, Repertoire, RepertoireMove, Side } from '../core/types.ts';
-import { type Accounts, useAccounts } from '../storage/useAccounts.ts';
+import { type Accounts, hasBoth, onSites, useAccounts } from '../storage/useAccounts.ts';
 import { ExplorerFilters } from './ExplorerFilters.tsx';
 import { percentages } from './format.ts';
 import { PanelStatus } from './PanelStatus.tsx';
@@ -24,11 +24,11 @@ export function ExplorerPanel(props: ExplorerPanelProps) {
   return (
     <section aria-label="Opening explorer">
       <h2>Opening explorer</h2>
-      <ExplorerFilters filter={filter} onChange={setFilter} />
+      <ExplorerFilters filter={filter} onChange={setFilter} canChooseSites={hasBoth(accounts)} />
       {filter.database === 'player' && !accounts.lichess && !accounts.chesscom ? (
         <PanelStatus message="Add your Lichess or Chess.com username on the Account screen to see your own games here." />
       ) : (
-        <ExplorerResults {...props} filter={filter} accounts={accounts} />
+        <ExplorerResults {...props} filter={filter} accounts={onSites(accounts, filter.sites)} />
       )}
     </section>
   );

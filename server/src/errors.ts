@@ -4,6 +4,7 @@ const statuses: Record<ErrorCode, number> = {
   'bad-position': 400,
   'bad-username': 400,
   'bad-import': 400,
+  'bad-repertoire': 400,
   'unknown-player': 404,
   'import-running': 409,
   'game-over': 422,

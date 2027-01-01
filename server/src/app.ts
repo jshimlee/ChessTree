@@ -3,11 +3,19 @@ import type { ErrorResult } from '../../shared/api.ts';
 import { ServiceError } from './errors.ts';
 import { type FilterQuery, parseFilter } from './filter.ts';
 import type { Importer } from './importer.ts';
+import type { RepertoireDatabase } from './repertoires.ts';
 import type { Services } from './services.ts';
+
+/** Well above any real repertoire. A move takes about 150 bytes. */
+const MAX_REPERTOIRE_BYTES = 64 * 1024 * 1024;
 
 type PositionQuery = { Querystring: { fen?: string } & FilterQuery };
 
-export function buildApp({ explore, evaluate }: Services, importer: Importer) {
+export function buildApp(
+  { explore, evaluate }: Services,
+  importer: Importer,
+  repertoires: RepertoireDatabase,
+) {
   const app = Fastify();
 
   app.get<PositionQuery>('/api/explorer', (request, reply) =>
@@ -23,6 +31,20 @@ export function buildApp({ explore, evaluate }: Services, importer: Importer) {
   app.post('/api/chesscom/import', (request) => importer.start(request.body));
   app.post('/api/chesscom/cancel', () => {
     importer.cancel();
+    return {};
+  });
+
+  app.get('/api/repertoires', () => repertoires.list());
+  app.put<{ Params: { id: string } }>(
+    '/api/repertoires/:id',
+    { bodyLimit: MAX_REPERTOIRE_BYTES },
+    (request) => {
+      repertoires.save(request.params.id, request.body);
+      return {};
+    },
+  );
+  app.delete<{ Params: { id: string } }>('/api/repertoires/:id', (request) => {
+    repertoires.remove(request.params.id);
     return {};
   });
 

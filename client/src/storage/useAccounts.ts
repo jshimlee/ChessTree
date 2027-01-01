@@ -8,6 +8,18 @@ export interface Accounts {
   chesscom: string;
 }
 
+export const sites = ['lichess', 'chesscom'] as const satisfies (keyof Accounts)[];
+export type Site = (typeof sites)[number];
+
+export const hasBoth = (accounts: Accounts) => sites.every((site) => accounts[site] !== '');
+
+/** Leaves out the sites that are not chosen. With a single account there is nothing to choose. */
+export function onSites(accounts: Accounts, chosen: readonly Site[]): Accounts {
+  if (!hasBoth(accounts)) return accounts;
+  const nameOn = (site: Site) => (chosen.includes(site) ? accounts[site] : '');
+  return { lichess: nameOn('lichess'), chesscom: nameOn('chesscom') };
+}
+
 /** Remembers the usernames in this browser. Nothing checks yet that they are the user's own. */
 export function useAccounts() {
   const [accounts, setAccounts] = useState(load);

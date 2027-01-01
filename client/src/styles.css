@@ -173,6 +173,15 @@ main {
   margin-top: 0.75rem;
 }
 
+.toolbar .choices {
+  align-items: center;
+  margin-left: auto;
+}
+
+.toolbar .choices .muted {
+  width: auto;
+}
+
 .side-panel,
 .side-panel section {
   display: flex;
@@ -319,6 +328,16 @@ div.username {
   white-space: nowrap;
 }
 
+.engine-lines .moves button {
+  padding: 0.1rem 0.25rem;
+  border-color: transparent;
+  background: none;
+}
+
+.engine-lines .moves button:hover {
+  background: var(--selected);
+}
+
 .score {
   padding: 0.1rem 0.3rem;
   border: 1px solid #3b3732;
@@ -431,6 +450,36 @@ div.username {
 .line button.new {
   border-style: dashed;
   border-color: var(--accent);
+}
+
+.move-list {
+  width: 100%;
+  max-width: 16rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr 1fr;
+  gap: 0.25rem;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-list span {
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+}
+
+.move-list .muted {
+  padding-inline: 0;
+}
+
+.move-list .latest {
+  background: var(--selected);
+  font-weight: 600;
 }
 
 dialog {

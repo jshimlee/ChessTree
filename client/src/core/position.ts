@@ -35,6 +35,17 @@ export interface BoardMove {
   promotion?: string;
 }
 
+/** Plays moves given as SAN, one after another. Stops before the first illegal one. */
+export function playMoves(from: PositionKey, sans: readonly string[]): RepertoireMove[] {
+  const moves: RepertoireMove[] = [];
+  for (const san of sans) {
+    const move = playMove(moves.at(-1)?.to ?? from, san);
+    if (!move) break;
+    moves.push(move);
+  }
+  return moves;
+}
+
 /** Plays a move given as SAN or as squares. Returns undefined if it is not legal. */
 export function playMove(from: PositionKey, move: string | BoardMove): RepertoireMove | undefined {
   const chess = new Chess(keyToFen(from));

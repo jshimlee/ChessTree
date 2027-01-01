@@ -7,6 +7,7 @@ import { importPgn, type PgnImport } from './core/pgnImport.ts';
 import { createRepertoire } from './core/repertoire.ts';
 import type { PositionKey, Repertoire, RepertoireMove, Side } from './core/types.ts';
 import { downloadPgn } from './download.ts';
+import { PanelStatus } from './panels/PanelStatus.tsx';
 import { AccountScreen } from './screens/AccountScreen.tsx';
 import { BoardScreen } from './screens/BoardScreen.tsx';
 import { GraphScreen } from './screens/GraphScreen.tsx';
@@ -17,30 +18,50 @@ import { useRepertoires } from './storage/useRepertoires.ts';
 const screenNames = ['Board', 'Graph', 'Training', 'Account'] as const;
 type ScreenName = (typeof screenNames)[number];
 
+/** Remembers in this browser which repertoire was open. */
+const CURRENT_KEY = 'currentRepertoire';
+
 type OpenDialog =
   | { kind: 'new' | 'rename' | 'delete' }
   | { kind: 'importSide'; name: string; pgn: PgnImport };
 
 export function App({ store }: { store: RepertoireStore }) {
-  const { repertoires, add, update, remove, markExported, hasUnexportedChanges } =
-    useRepertoires(store);
-  const [currentId, setCurrentId] = useState<string>();
+  const {
+    repertoires,
+    loadStatus,
+    reload,
+    saveStatus,
+    retrySave,
+    add,
+    update,
+    remove,
+    markExported,
+    hasUnexportedChanges,
+  } = useRepertoires(store);
+  const [chosenId, setChosenId] = useState(() => localStorage.getItem(CURRENT_KEY));
   const [lines, setLines] = useState<Record<string, Line>>({});
   const [screen, setScreen] = useState<ScreenName>('Board');
   const [dialog, setDialog] = useState<OpenDialog>();
   const [message, setMessage] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const current = repertoires.find((repertoire) => repertoire.id === currentId);
+  const current =
+    repertoires.find((repertoire) => repertoire.id === chosenId) ?? repertoires[0];
+  const currentId = current?.id;
   const line = (currentId && lines[currentId]) || emptyLine;
-  const anyUnexported = repertoires.some(hasUnexportedChanges);
+  const isSaved = saveStatus.state === 'saved';
 
   useEffect(() => {
-    if (!anyUnexported) return;
+    if (isSaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [anyUnexported]);
+  }, [isSaved]);
+
+  function choose(id: string) {
+    setChosenId(id);
+    localStorage.setItem(CURRENT_KEY, id);
+  }
 
   const setCurrentLine = useCallback(
     (line: Line) => {
@@ -57,15 +78,15 @@ export function App({ store }: { store: RepertoireStore }) {
     [line, setCurrentLine],
   );
 
-  async function open(repertoire: Repertoire) {
+  function open(repertoire: Repertoire) {
     setDialog(undefined);
-    await add(repertoire);
-    setCurrentId(repertoire.id);
+    add(repertoire);
+    choose(repertoire.id);
     setScreen('Board');
   }
 
-  async function finishImport(name: string, side: Side, pgn: PgnImport) {
-    await open(createRepertoire(name, side, pgn.graph));
+  function finishImport(name: string, side: Side, pgn: PgnImport) {
+    open(createRepertoire(name, side, pgn.graph));
     const notes = [`Imported "${name}" with ${pgn.graph.moves.size} moves.`];
     if (pgn.skippedGames) {
       notes.push(`Skipped ${pgn.skippedGames} game(s) that start from a custom position.`);
@@ -79,7 +100,7 @@ export function App({ store }: { store: RepertoireStore }) {
     try {
       const pgn = importPgn(await file.text());
       const name = pgn.name ?? file.name.replace(/\.pgn$/i, '');
-      if (pgn.side) await finishImport(name, pgn.side, pgn);
+      if (pgn.side) finishImport(name, pgn.side, pgn);
       else setDialog({ kind: 'importSide', name, pgn });
     } catch (error) {
       setMessage(`Could not import ${file.name}. ${error instanceof Error ? error.message : ''}`);
@@ -88,14 +109,15 @@ export function App({ store }: { store: RepertoireStore }) {
 
   function rename(repertoire: Repertoire, name: string) {
     setDialog(undefined);
-    if (name !== repertoire.name) void update({ ...repertoire, name });
+    if (name !== repertoire.name) update({ ...repertoire, name });
   }
 
-  async function deleteRepertoire({ id }: Repertoire) {
+  function deleteRepertoire({ id }: Repertoire) {
     const index = repertoires.findIndex((repertoire) => repertoire.id === id);
     setDialog(undefined);
-    setCurrentId((repertoires[index + 1] ?? repertoires[index - 1])?.id);
-    await remove(id);
+    const next = repertoires[index + 1] ?? repertoires[index - 1];
+    if (next) choose(next.id);
+    remove(id);
   }
 
   function exportCurrent(repertoire: Repertoire) {
@@ -134,7 +156,7 @@ export function App({ store }: { store: RepertoireStore }) {
               <select
                 aria-label="Repertoire"
                 value={current.id}
-                onChange={(event) => setCurrentId(event.target.value)}
+                onChange={(event) => choose(event.target.value)}
               >
                 {repertoires.map((repertoire) => (
                   <option key={repertoire.id} value={repertoire.id}>
@@ -144,12 +166,16 @@ export function App({ store }: { store: RepertoireStore }) {
               </select>
             </>
           )}
-          <button type="button" onClick={() => setDialog({ kind: 'new' })}>
-            New
-          </button>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            Import
-          </button>
+          {loadStatus.state === 'ready' && (
+            <>
+              <button type="button" onClick={() => setDialog({ kind: 'new' })}>
+                New
+              </button>
+              <button type="button" onClick={() => fileInput.current?.click()}>
+                Import
+              </button>
+            </>
+          )}
           {current && (
             <>
               <button type="button" onClick={() => exportCurrent(current)}>
@@ -178,6 +204,14 @@ export function App({ store }: { store: RepertoireStore }) {
         </div>
       </header>
 
+      {saveStatus.state === 'failed' && (
+        <div className="message" role="alert">
+          Your latest changes are not saved yet. {saveStatus.message}
+          <button type="button" onClick={retrySave}>
+            Try again
+          </button>
+        </div>
+      )}
       {message && (
         <div className="message" role="status">
           {message}
@@ -190,7 +224,15 @@ export function App({ store }: { store: RepertoireStore }) {
       <main>
         {screen === 'Account' && <AccountScreen />}
         {!current && screen !== 'Account' && (
-          <p>Create a repertoire or import a PGN file to begin.</p>
+          <div>
+            {loadStatus.state === 'loading' && <PanelStatus message="Loading your repertoires…" />}
+            {loadStatus.state === 'failed' && (
+              <PanelStatus message={loadStatus.message} onRetry={reload} />
+            )}
+            {loadStatus.state === 'ready' && (
+              <p>Create a repertoire or import a PGN file to begin.</p>
+            )}
+          </div>
         )}
         {current && screen === 'Board' && (
           <BoardScreen
@@ -219,7 +261,7 @@ export function App({ store }: { store: RepertoireStore }) {
           title="New repertoire"
           submitLabel="Create"
           initialName=""
-          onSubmit={(name, side) => void open(createRepertoire(name, side))}
+          onSubmit={(name, side) => open(createRepertoire(name, side))}
           onClose={() => setDialog(undefined)}
         />
       )}
@@ -234,7 +276,7 @@ export function App({ store }: { store: RepertoireStore }) {
         <Dialog
           title="Delete repertoire?"
           submitLabel="Delete"
-          onSubmit={() => void deleteRepertoire(current)}
+          onSubmit={() => deleteRepertoire(current)}
           onClose={() => setDialog(undefined)}
         >
           <p>
@@ -249,7 +291,7 @@ export function App({ store }: { store: RepertoireStore }) {
           submitLabel="Import"
           initialName={dialog.name}
           note="The file does not say which side you play."
-          onSubmit={(name, side) => void finishImport(name, side, dialog.pgn)}
+          onSubmit={(name, side) => finishImport(name, side, dialog.pgn)}
           onClose={() => setDialog(undefined)}
         />
       )}

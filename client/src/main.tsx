@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
-import { MemoryRepertoireStore } from './storage/MemoryRepertoireStore.ts';
+import { ServerRepertoireStore } from './storage/ServerRepertoireStore.ts';
 import './styles.css';
 
-const store = new MemoryRepertoireStore();
+const store = new ServerRepertoireStore();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

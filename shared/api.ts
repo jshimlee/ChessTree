@@ -96,10 +96,30 @@ export interface EngineResult {
   lines: EngineLine[];
 }
 
+export interface SavedMove {
+  /** Position keys, which are FENs without the counters. */
+  from: string;
+  to: string;
+  uci: string;
+  san: string;
+}
+
+/** A repertoire as it is sent and stored. */
+export interface SavedRepertoire {
+  id: string;
+  name: string;
+  side: 'white' | 'black';
+  /** Whether this version has been exported, or has nothing to export yet. */
+  exported: boolean;
+  /** In the order they were added. */
+  moves: SavedMove[];
+}
+
 export type ErrorCode =
   | 'bad-position'
   | 'bad-username'
   | 'bad-import'
+  | 'bad-repertoire'
   | 'unknown-player'
   | 'import-running'
   | 'game-over'

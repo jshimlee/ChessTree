@@ -13,8 +13,8 @@ describe('formatScore', () => {
 
 describe('numberMoves', () => {
   it('numbers from either side to move', () => {
-    expect(numberMoves(['e4', 'e5', 'Nf3'], 0)).toBe('1. e4 e5 2. Nf3');
-    expect(numberMoves(['e5', 'Nf3'], 1)).toBe('1... e5 2. Nf3');
+    expect(numberMoves(['e4', 'e5', 'Nf3'], 0)).toEqual(['1. e4', 'e5', '2. Nf3']);
+    expect(numberMoves(['e5', 'Nf3'], 1)).toEqual(['1... e5', '2. Nf3']);
   });
 });
 

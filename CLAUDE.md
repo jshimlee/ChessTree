@@ -26,9 +26,9 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
   - `pgnImport.ts`, `pgnExport.ts`
   - `branchOrder.ts`, `graphLayout.ts`: graph layout
   - `training.ts`: path selection and drill state
-- `client/src/storage`: `RepertoireStore`, the only access to repertoires. In memory for now. `useAccounts.ts` keeps the usernames in the browser.
+- `client/src/storage`: `RepertoireStore`, the only access to repertoires. `ServerRepertoireStore.ts` keeps them on the server, and `SaveQueue.ts` orders and retries saves. `useAccounts.ts` keeps the usernames in the browser.
 - `client/src/board`, `panels`, `screens`, `components`: UI
-- `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`; `chesscom.ts` (API and PGN reading), `importer.ts` (background import), `games.ts` (imported games)
+- `server/src`: `services.ts` (cache and fallback order), `lichess.ts`, `stockfish.ts`, `cache.ts`, `filter.ts`; `chesscom.ts` (API and PGN reading), `importer.ts` (background import), `games.ts` (imported games), `repertoires.ts` (repertoire database)
 - `examples/`: PGNs with transpositions and a loop, also used by tests
 
 ## Rules to keep
@@ -37,8 +37,13 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - A repertoire is a directed graph, not a tree. Transpositions merge and loops are allowed.
 - A position key is a FEN without counters. The en passant square is kept only when a capture is legal.
 - Move IDs are `positionKey|uci`, so they survive export and re-import. Future mastery tracking depends on this.
-- Repertoires are immutable. Object identity is how unexported changes are detected.
+- Repertoires are immutable, and an edit that changes nothing returns the same object. Whether the latest version was exported is saved with it.
+- Repertoires are saved whole in `server/data/repertoires.sqlite`, on every change. Never delete this file: unlike the cache, it cannot be rebuilt. Two tabs editing the same repertoire overwrite each other.
 - All moves from a position are equal. There is no main line in the data.
+
+**Board**
+- Blue arrows are repertoire moves. A green arrow is the engine's top move, only when it is not in the repertoire. Each kind can be turned off; without the repertoire arrows, the engine's top move is always shown.
+- Clicking a move in an engine line plays the line up to it.
 
 **PGN**
 - Each move is written once; a transposed line stops where its continuation is written elsewhere. Round trips must preserve every position and move.
@@ -59,7 +64,7 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 
 **Accounts and player games**
 - Usernames are entered only on the Account screen and are meant to be the user's own. Nothing checks this until sign-in exists.
-- The explorer's Player view counts only games played as the repertoire's side, and adds Lichess and Chess.com together.
+- The explorer's Player view counts only games played as the repertoire's side, and adds Lichess and Chess.com together unless the user turns one off. The client then leaves out that username.
 - Lichess collects a player's games on demand. The server listens briefly and returns `indexing`, and the client asks again until it is done.
 - Chess.com has no position lookup, so games are imported into `server/data/games.sqlite`, separate from the disposable cache. One request at a time, newest month first, with a minute's pause after a 429.
 - Imports only add games. Fully imported past months are skipped, which is also how a stopped import continues.
@@ -77,4 +82,4 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 
 ## Not built
 
-Sign-in, removing imported games in the app, a repertoire database (refreshing loses unexported work), hosting, Lichess study import, and mastery levels for each of the user's own moves. The next step has not been chosen, so ask.
+Sign-in, removing imported games in the app, hosting, Lichess study import, and mastery levels for each of the user's own moves. The next step has not been chosen, so ask.

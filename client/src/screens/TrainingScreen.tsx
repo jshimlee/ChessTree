@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { PlayableBoard } from '../board/PlayableBoard.tsx';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type Arrow, PlayableBoard } from '../board/PlayableBoard.tsx';
 import { START_KEY } from '../core/position.ts';
 import {
   attempt,
@@ -37,6 +37,12 @@ export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
     [drill, repertoire],
   );
 
+  const revealedMove = drill?.revealed ? drill.path[drill.played] : undefined;
+  const arrows = useMemo<Arrow[]>(
+    () => (revealedMove ? [{ move: revealedMove, color: 'green' }] : []),
+    [revealedMove],
+  );
+
   if (!drill) {
     return <p>There is nothing to train yet. Add a line with at least one of your own moves.</p>;
   }
@@ -51,7 +57,7 @@ export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
         lastMove={lastMove}
         onMove={onMove}
         locked={turn !== 'user'}
-        highlight={drill.revealed ? drill.path[drill.played] : undefined}
+        arrows={arrows}
       />
       <div className="side-panel">
         <section aria-label="Training">
@@ -71,14 +77,35 @@ export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
         </section>
         <section aria-label="Moves so far">
           <h2>Moves so far</h2>
-          <p className={drill.played === 0 ? 'muted' : undefined}>
-            {drill.played === 0
-              ? 'None yet.'
-              : numberMoves(drill.path.slice(0, drill.played).map((move) => move.san), 0)}
-          </p>
+          {drill.played === 0 ? (
+            <p className="muted">None yet.</p>
+          ) : (
+            <MoveList moves={drill.path.slice(0, drill.played)} />
+          )}
         </section>
       </div>
     </div>
+  );
+}
+
+/** One row per full move, with White's and Black's moves in columns. */
+function MoveList({ moves }: { moves: readonly RepertoireMove[] }) {
+  const rows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, row) =>
+    moves.slice(row * 2, row * 2 + 2),
+  );
+  return (
+    <ol className="move-list">
+      {rows.map((row, index) => (
+        <li key={index}>
+          <span className="muted">{index + 1}.</span>
+          {row.map((move) => (
+            <span key={move.id} className={move === moves.at(-1) ? 'latest' : undefined}>
+              {move.san}
+            </span>
+          ))}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -123,7 +150,7 @@ function Result({ drill }: { drill: Drill }) {
       <p>
         {correct} of {total} moves right the first time.
       </p>
-      <div>To review: {missed.map(({ ply, move }) => numberMoves([move.san], ply)).join(', ')}</div>
+      <div>To review: {missed.map(({ ply, move }) => numberMoves([move.san], ply)[0]).join(', ')}</div>
     </>
   );
 }
