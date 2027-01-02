@@ -44,6 +44,8 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - All moves from a position are equal. There is no main line in the data.
 
 **Board**
+- The board is in the center and takes most of the window's height. On the right, from the top: engine, current line, explorer. The line and the explorer scroll by themselves; the page must not scroll on a laptop. The top left has the repertoire moves from the position, "Add position" and "Delete position"; the space below is kept free for another feature. Below 1120px everything is stacked.
+- The current line has White's and Black's moves in columns. Moves outside the repertoire are dashed, green and italic.
 - Blue arrows are repertoire moves. A green arrow is the engine's top move, only when it is not in the repertoire. Each kind can be turned off; without the repertoire arrows, the engine's top move is always shown.
 - The evaluation bar is on the board screen only, since in training it would give hints. It keeps its level while the next position is analyzed, but hides the number.
 - "Add position" adds the moves up to the position on the board, not the moves after it.
@@ -88,6 +90,7 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - Only the first 20 moves are kept. Daily games, variants and custom positions are left out.
 
 **Training**
+- Same layout as the board screen: board in the center, feedback and the moves so far on the right. The moves look like the current line, but cannot be clicked.
 - Pick a random leaf, then a random path that repeats no position. If every line loops, walk until stuck.
 - Another repertoire move counts as correct, but is taken back and the path move is highlighted. A move outside the repertoire is taken back, with Retry or Reveal.
 - A completed line has a button that opens its last position on the board screen. Training must not change the board screen otherwise, because that would show the answers.

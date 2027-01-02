@@ -104,6 +104,17 @@ nav button {
   max-width: 16rem;
 }
 
+/* Keeps the header on one line on small laptops, which leaves more room for the board. */
+@media (max-width: 1360px) {
+  .repertoire-bar button {
+    padding-inline: 0.5rem;
+  }
+
+  .repertoire-bar select {
+    max-width: 11rem;
+  }
+}
+
 .message {
   display: flex;
   align-items: center;
@@ -120,15 +131,191 @@ main {
   padding: 1.25rem;
 }
 
-.board-screen {
-  display: grid;
-  grid-template-columns: minmax(0, 560px) minmax(280px, 460px);
-  gap: 1.5rem;
+/* Fills the window below the header. The columns are sized from it, so that the
+   board is as large as fits and the page does not scroll. */
+#root:has(.board-layout) {
+  /* A minimum height alone would make the container units below 0. */
+  height: 100vh;
 }
 
-@media (max-width: 720px) {
-  .board-screen {
+/* chessground's coordinates reach below the board, which would make the page scroll. */
+main:has(.board-layout) {
+  overflow: clip;
+}
+
+.board-layout {
+  flex: 1;
+  min-height: 29rem;
+  /* Gives back some of the padding of main to the board. */
+  margin: -0.5rem 0;
+  container-type: size;
+}
+
+.board-columns {
+  /* In a very short window, where the minimum height applies, 100cqh is 0. */
+  --height: max(100cqh, 29rem);
+  --side-width: 18rem;
+  /* The evaluation bar and the gap beside it. */
+  --eval-width: 2rem;
+  --toolbar-height: 3rem;
+  --board-size: min(
+    var(--height) - var(--toolbar-height),
+    100cqw - 2 * var(--side-width) - var(--eval-width) - 3rem
+  );
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) calc(var(--board-size) + var(--eval-width))
+    minmax(0, 1fr);
+  gap: 1.5rem;
+  height: var(--height);
+}
+
+/* No evaluation bar, and no buttons below the board. */
+.board-columns.training {
+  --eval-width: 0rem;
+  --toolbar-height: 0rem;
+}
+
+/* Centers the board itself, without the evaluation bar. */
+.board-column {
+  position: relative;
+  left: calc(var(--eval-width) / -2);
+}
+
+.board-column .toolbar {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.board-column .toolbar button {
+  padding-inline: 0.5rem;
+}
+
+.board-column .choices {
+  flex-wrap: nowrap;
+}
+
+.board-columns .side-panel {
+  gap: 1rem;
+  max-width: 34rem;
+  min-height: 0;
+}
+
+.board-columns .side-panel section {
+  gap: 0.5rem;
+}
+
+/* Room for three lines, so the panels below stay in place during analysis. */
+.board-columns .engine-panel,
+.board-columns .training-panel {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 8.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* The moves to review can be many. */
+.board-columns .training-panel {
+  max-height: 60%;
+  overflow-y: auto;
+}
+
+.board-columns .line-panel,
+.board-columns .explorer-panel {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.board-columns .explorer-panel {
+  flex-grow: 1.7;
+}
+
+.line-panel .line {
+  flex: 1;
+  min-height: 0;
+}
+
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.left-panel .next-moves {
+  align-items: center;
+}
+
+.left-panel .next-moves button {
+  padding: 0.2rem 0.55rem;
+}
+
+.line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.explorer-box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* Too narrow for three columns: everything is stacked and the page scrolls. */
+@media (max-width: 1120px) {
+  #root:has(.board-layout) {
+    height: auto;
+  }
+
+  .board-layout {
+    min-height: 0;
+    container-type: normal;
+  }
+
+  .board-columns {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .board-columns .left-panel:empty {
+    display: none;
+  }
+
+  .board-column {
+    left: 0;
+    /* Before the left panel. */
+    order: -1;
+    max-width: 560px;
+  }
+
+  .board-column .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .board-columns .line-panel,
+  .board-columns .explorer-panel {
+    flex: none;
+  }
+
+  .line-panel .line {
+    max-height: 16rem;
+  }
+
+  .explorer-box {
+    max-height: 24rem;
   }
 }
 
@@ -488,10 +675,7 @@ div.username {
 }
 
 .line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  max-height: 16rem;
+  width: 100%;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -499,48 +683,34 @@ div.username {
 }
 
 .line li {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.line button {
-  padding: 0.2rem 0.4rem;
-}
-
-.line button.new {
-  border-style: dashed;
-  border-color: var(--accent);
-}
-
-.move-list {
-  width: 100%;
-  max-width: 16rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.move-list li {
   display: grid;
   grid-template-columns: 2rem 1fr 1fr;
   gap: 0.25rem;
-  align-items: baseline;
+  align-items: center;
   font-variant-numeric: tabular-nums;
 }
 
-.move-list span {
-  padding: 0.15rem 0.4rem;
-  border-radius: 3px;
+.line li + li {
+  margin-top: 0.25rem;
 }
 
-.move-list .muted {
-  padding-inline: 0;
+.line .move {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  text-align: left;
 }
 
-.move-list .latest {
+.line .move[aria-current] {
   background: var(--selected);
-  font-weight: 600;
+}
+
+.line .move.new {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-style: italic;
 }
 
 dialog {

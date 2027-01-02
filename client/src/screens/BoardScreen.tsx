@@ -13,6 +13,7 @@ import { EnginePanel } from '../panels/EnginePanel.tsx';
 import { EvalBar } from '../panels/EvalBar.tsx';
 import { ExplorerPanel } from '../panels/ExplorerPanel.tsx';
 import { plural } from '../panels/format.ts';
+import { LineMoves } from '../panels/LineMoves.tsx';
 import { usePositionData } from '../panels/usePositionData.ts';
 
 const arrowLabels: Record<ArrowKind, string> = { repertoire: 'Repertoire', engine: 'Stockfish' };
@@ -71,113 +72,109 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
   }
 
   return (
-    <div className="board-screen">
-      <div>
-        <div className="board-with-eval">
-          <EvalBar position={position} result={engine} orientation={repertoire.side} />
-          <PlayableBoard
-            position={position}
-            orientation={repertoire.side}
-            lastMove={line.moves[line.cursor - 1]}
-            onMove={playMove}
-            arrows={arrows}
-          />
-        </div>
-        <div className="toolbar">
-          <button type="button" disabled={line.cursor === 0} onClick={() => onLineChange(goTo(line, 0))}>
-            Reset
-          </button>
-          <button
-            type="button"
-            disabled={line.cursor === 0}
-            onClick={() => onLineChange(goTo(line, line.cursor - 1))}
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            disabled={line.cursor === line.moves.length}
-            onClick={() => onLineChange(goTo(line, line.cursor + 1))}
-          >
-            Forward
-          </button>
-          <Choices
-            label="Arrows"
-            options={arrowKinds}
-            selected={shownArrows}
-            labelOf={(kind) => arrowLabels[kind]}
-            onChange={setShownArrows}
-            allowNone
-          />
-        </div>
-      </div>
-
-      <div className="side-panel">
-        <section aria-label="Current line">
-          <h2>Current line</h2>
-          {line.moves.length === 0 ? (
-            <p className="muted">Play moves on the board, then add the position.</p>
-          ) : (
-            <ol className="line">
-              {line.moves.map((move, index) => (
-                // A looping line repeats moves, so only the index is unique.
-                <li key={index}>
-                  {index % 2 === 0 && <span className="muted">{index / 2 + 1}.</span>}
-                  <button
-                    type="button"
-                    className={repertoire.moves.has(move.id) ? undefined : 'new'}
-                    title={repertoire.moves.has(move.id) ? undefined : 'Not in the repertoire yet'}
-                    aria-current={index === line.cursor - 1 ? 'step' : undefined}
-                    onClick={() => onLineChange(goTo(line, index + 1))}
-                  >
-                    {move.san}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          <button
-            type="button"
-            className="primary"
-            disabled={newMoveCount === 0}
-            onClick={() => onRepertoireChange(addLine(repertoire, playedMoves))}
-          >
-            {newMoveCount === 0 ? 'Add position' : `Add position (${plural(newMoveCount, 'new move')})`}
-          </button>
+    <div className="board-layout">
+      <div className="board-columns">
+        {/* The space below is kept free for another feature. */}
+        <section className="left-panel" aria-label="Position">
+          <div className="next-moves" role="group" aria-label="Repertoire moves from here">
+            <span className="muted">
+              {nextMoves.length > 0
+                ? 'Repertoire moves:'
+                : inRepertoire
+                  ? 'No repertoire moves from here yet.'
+                  : 'This position is not in the repertoire.'}
+            </span>
+            {nextMoves.map((move) => (
+              <button key={move.id} type="button" onClick={() => playMove(move)}>
+                {move.san}
+              </button>
+            ))}
+          </div>
+          <div className="line-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={newMoveCount === 0}
+              onClick={() => onRepertoireChange(addLine(repertoire, playedMoves))}
+            >
+              {newMoveCount === 0
+                ? 'Add position'
+                : `Add position (${plural(newMoveCount, 'new move')})`}
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={!inRepertoire || position === START_KEY}
+              onClick={() => setConfirmingDelete(true)}
+            >
+              Delete position
+            </button>
+          </div>
         </section>
 
-        <section aria-label="Repertoire moves">
-          <h2>Repertoire moves from here</h2>
-          {nextMoves.length === 0 ? (
-            <p className="muted">
-              {inRepertoire ? 'None yet.' : 'This position is not in the repertoire.'}
-            </p>
-          ) : (
-            <div className="next-moves">
-              {nextMoves.map((move) => (
-                <button key={move.id} type="button" onClick={() => playMove(move)}>
-                  {move.san}
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className="danger"
-            disabled={!inRepertoire || position === START_KEY}
-            onClick={() => setConfirmingDelete(true)}
-          >
-            Delete this position
-          </button>
-        </section>
+        <div className="board-column">
+          <div className="board-with-eval">
+            <EvalBar position={position} result={engine} orientation={repertoire.side} />
+            <PlayableBoard
+              position={position}
+              orientation={repertoire.side}
+              lastMove={line.moves[line.cursor - 1]}
+              onMove={playMove}
+              arrows={arrows}
+            />
+          </div>
+          <div className="toolbar">
+            <button type="button" disabled={line.cursor === 0} onClick={() => onLineChange(goTo(line, 0))}>
+              Reset
+            </button>
+            <button
+              type="button"
+              disabled={line.cursor === 0}
+              onClick={() => onLineChange(goTo(line, line.cursor - 1))}
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              disabled={line.cursor === line.moves.length}
+              onClick={() => onLineChange(goTo(line, line.cursor + 1))}
+            >
+              Forward
+            </button>
+            <Choices
+              label="Arrows"
+              options={arrowKinds}
+              selected={shownArrows}
+              labelOf={(kind) => arrowLabels[kind]}
+              onChange={setShownArrows}
+              allowNone
+            />
+          </div>
+        </div>
 
-        <EnginePanel
-          result={engine}
-          onRetry={retryEngine}
-          ply={line.cursor}
-          onPlay={(sans) => onLineChange(playMoves(position, sans).reduce(play, line))}
-        />
-        <ExplorerPanel position={position} repertoire={repertoire} onPlay={playMove} />
+        <div className="side-panel">
+          <EnginePanel
+            result={engine}
+            onRetry={retryEngine}
+            ply={line.cursor}
+            onPlay={(sans) => onLineChange(playMoves(position, sans).reduce(play, line))}
+          />
+
+          <section className="line-panel" aria-label="Current line">
+            {line.moves.length === 0 ? (
+              <p className="line muted">Play moves on the board, then add the position.</p>
+            ) : (
+              <LineMoves
+                moves={line.moves}
+                cursor={line.cursor}
+                repertoire={repertoire}
+                onGoTo={(cursor) => onLineChange(goTo(line, cursor))}
+              />
+            )}
+          </section>
+
+          <ExplorerPanel position={position} repertoire={repertoire} onPlay={playMove} />
+        </div>
       </div>
 
       {confirmingDelete && (

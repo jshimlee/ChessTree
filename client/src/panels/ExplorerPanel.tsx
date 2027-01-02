@@ -22,14 +22,16 @@ export function ExplorerPanel(props: ExplorerPanelProps) {
   const [filter, setFilter] = useExplorerFilter();
   const [accounts] = useAccounts();
   return (
-    <section aria-label="Opening explorer">
+    <section className="explorer-panel" aria-label="Opening explorer">
       <h2>Opening explorer</h2>
-      <ExplorerFilters filter={filter} onChange={setFilter} canChooseSites={hasBoth(accounts)} />
-      {filter.database === 'player' && !accounts.lichess && !accounts.chesscom ? (
-        <PanelStatus message="Add your Lichess or Chess.com username on the Account screen to see your own games here." />
-      ) : (
-        <ExplorerResults {...props} filter={filter} accounts={onSites(accounts, filter.sites)} />
-      )}
+      <div className="explorer-box">
+        <ExplorerFilters filter={filter} onChange={setFilter} canChooseSites={hasBoth(accounts)} />
+        {filter.database === 'player' && !accounts.lichess && !accounts.chesscom ? (
+          <PanelStatus message="Add your Lichess or Chess.com username on the Account screen to see your own games here." />
+        ) : (
+          <ExplorerResults {...props} filter={filter} accounts={onSites(accounts, filter.sites)} />
+        )}
+      </div>
     </section>
   );
 }

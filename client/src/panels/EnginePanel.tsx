@@ -16,7 +16,7 @@ interface EnginePanelProps {
 
 export function EnginePanel({ result, onRetry, ply, onPlay }: EnginePanelProps) {
   return (
-    <section aria-label="Engine">
+    <section className="engine-panel" aria-label="Engine">
       <div className="panel-title">
         <h2>Engine</h2>
         {result.status === 'ready' && (

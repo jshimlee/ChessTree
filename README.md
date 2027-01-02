@@ -74,6 +74,8 @@ If the server stops answering, the app says so and keeps your changes in the pag
 
 ## Board
 
+The engine, the current line and the opening explorer are to the right of the board. To the left are the repertoire's moves from the position, and buttons to add the position to the repertoire or delete it. In the current line, moves with a dashed border are not in the repertoire yet. Click a move to go to its position.
+
 The bar beside the board shows the engine's evaluation: the more white it is, the better White stands. The number is the advantage in pawns, or the moves until mate, like `M3`, at the end of the side that is ahead. Your side is at the bottom.
 
 Blue arrows are the repertoire's moves from the position. A green arrow is the engine's top move, shown only when it is not in the repertoire. The **Arrows** buttons under the board turn each kind on or off. With the repertoire arrows off, the engine's top move always has an arrow. Click a move in an engine line to play the line up to that move.

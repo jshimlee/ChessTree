@@ -14,6 +14,7 @@ import {
 } from '../core/training.ts';
 import type { Repertoire, RepertoireMove } from '../core/types.ts';
 import { numberMoves } from '../panels/format.ts';
+import { LineMoves } from '../panels/LineMoves.tsx';
 
 const OPPONENT_DELAY_MS = 600;
 
@@ -56,71 +57,58 @@ export function TrainingScreen({ repertoire, onOpenOnBoard }: TrainingScreenProp
   const lastMove = drill.path[drill.played - 1];
   const turn = turnIn(drill);
   return (
-    <div className="board-screen">
-      <PlayableBoard
-        position={lastMove?.to ?? START_KEY}
-        orientation={drill.side}
-        lastMove={lastMove}
-        onMove={onMove}
-        locked={turn !== 'user'}
-        arrows={arrows}
-      />
-      <div className="side-panel">
-        <section aria-label="Training">
-          <h2>{turn === 'finished' ? 'Line complete' : 'Play your move'}</h2>
-          <div className="feedback" role="status">
-            {turn === 'finished' ? (
-              <Result drill={drill} />
-            ) : (
-              <Feedback drill={drill} onChange={setDrill} />
-            )}
-          </div>
-          {turn === 'finished' && (
-            <div className="toolbar">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => setDrill(newDrill(repertoire))}
-              >
-                Another line
-              </button>
-              <button type="button" onClick={() => onOpenOnBoard(drill.path)}>
-                Open on board
-              </button>
+    <div className="board-layout">
+      <div className="board-columns training">
+        <div className="left-panel" />
+        <div className="board-column">
+          <PlayableBoard
+            position={lastMove?.to ?? START_KEY}
+            orientation={drill.side}
+            lastMove={lastMove}
+            onMove={onMove}
+            locked={turn !== 'user'}
+            arrows={arrows}
+          />
+        </div>
+        <div className="side-panel">
+          <section className="training-panel" aria-label="Training">
+            <h2>{turn === 'finished' ? 'Line complete' : 'Play your move'}</h2>
+            <div className="feedback" role="status">
+              {turn === 'finished' ? (
+                <Result drill={drill} />
+              ) : (
+                <Feedback drill={drill} onChange={setDrill} />
+              )}
             </div>
-          )}
-        </section>
-        <section aria-label="Moves so far">
-          <h2>Moves so far</h2>
-          {drill.played === 0 ? (
-            <p className="muted">None yet.</p>
-          ) : (
-            <MoveList moves={drill.path.slice(0, drill.played)} />
-          )}
-        </section>
+            {turn === 'finished' && (
+              <div className="toolbar">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => setDrill(newDrill(repertoire))}
+                >
+                  Another line
+                </button>
+                <button type="button" onClick={() => onOpenOnBoard(drill.path)}>
+                  Open on board
+                </button>
+              </div>
+            )}
+          </section>
+          <section className="line-panel" aria-label="Moves so far">
+            {drill.played === 0 ? (
+              <p className="line muted">No moves played yet.</p>
+            ) : (
+              <LineMoves
+                moves={drill.path.slice(0, drill.played)}
+                cursor={drill.played}
+                repertoire={repertoire}
+              />
+            )}
+          </section>
+        </div>
       </div>
     </div>
-  );
-}
-
-/** One row per full move, with White's and Black's moves in columns. */
-function MoveList({ moves }: { moves: readonly RepertoireMove[] }) {
-  const rows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, row) =>
-    moves.slice(row * 2, row * 2 + 2),
-  );
-  return (
-    <ol className="move-list">
-      {rows.map((row, index) => (
-        <li key={index}>
-          <span className="muted">{index + 1}.</span>
-          {row.map((move) => (
-            <span key={move.id} className={move === moves.at(-1) ? 'latest' : undefined}>
-              {move.san}
-            </span>
-          ))}
-        </li>
-      ))}
-    </ol>
   );
 }
 
