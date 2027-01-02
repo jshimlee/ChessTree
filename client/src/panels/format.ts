@@ -7,6 +7,21 @@ export function formatScore(score: EngineScore): string {
   return score.cp > 0 ? `+${pawns}` : score.cp < 0 ? `-${pawns}` : pawns;
 }
 
+/** For the evaluation bar, which shows the side by color: `0.4` or `M3`. */
+export function shortScore(score: EngineScore): string {
+  return 'mate' in score ? `M${Math.abs(score.mate)}` : (Math.abs(score.cp) / 100).toFixed(1);
+}
+
+/**
+ * How much of the evaluation bar is white, in percent. Uses Lichess's formula for
+ * winning chances, so small advantages show and large ones level off. Only a mate
+ * fills the bar.
+ */
+export function whiteShare(score: EngineScore): number {
+  if ('mate' in score) return score.mate > 0 ? 100 : 0;
+  return Math.min(95, Math.max(5, 100 / (1 + Math.exp(-0.00368208 * score.cp))));
+}
+
 /** Whether White is at least equal. */
 export function favorsWhite(score: EngineScore): boolean {
   return ('mate' in score ? score.mate : score.cp) >= 0;

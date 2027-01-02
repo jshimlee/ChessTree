@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, numberMoves, percentages } from './format.ts';
+import { formatScore, numberMoves, percentages, shortScore, whiteShare } from './format.ts';
 
 describe('formatScore', () => {
   it.each([
@@ -9,6 +9,19 @@ describe('formatScore', () => {
     [{ mate: 3 }, '#3'],
     [{ mate: -2 }, '#-2'],
   ])('writes %o as %s', (score, text) => expect(formatScore(score)).toBe(text));
+});
+
+describe('evaluation bar', () => {
+  it('writes scores without a side', () => {
+    expect([{ cp: 35 }, { cp: -120 }, { mate: -2 }].map(shortScore)).toEqual(['0.3', '1.2', 'M2']);
+  });
+
+  it('fills evenly for both sides, and completely only for a mate', () => {
+    expect(whiteShare({ cp: 0 })).toBe(50);
+    expect(whiteShare({ cp: 150 }) + whiteShare({ cp: -150 })).toBeCloseTo(100);
+    expect([{ cp: 5000 }, { cp: -5000 }].map(whiteShare)).toEqual([95, 5]);
+    expect([{ mate: 3 }, { mate: -3 }].map(whiteShare)).toEqual([100, 0]);
+  });
 });
 
 describe('numberMoves', () => {

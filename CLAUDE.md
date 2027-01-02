@@ -45,6 +45,8 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 
 **Board**
 - Blue arrows are repertoire moves. A green arrow is the engine's top move, only when it is not in the repertoire. Each kind can be turned off; without the repertoire arrows, the engine's top move is always shown.
+- The evaluation bar is on the board screen only, since in training it would give hints. It keeps its level while the next position is analyzed, but hides the number.
+- "Add position" adds the moves up to the position on the board, not the moves after it.
 - Clicking a move in an engine line plays the line up to it.
 
 **PGN**
@@ -58,9 +60,9 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 - Nodes, badges and labels must not overlap. The tests check this.
 
 **Expand Repertoire** (box on the graph screen)
-- Adds the most common opponent move to a position outside the repertoire, at a leaf or in the middle of a line, then opens the new position on the board.
-- "Common" means games that arrive through the repertoire, by the most played route. Raw counts cannot be used: they include other move orders, so a position can have more games than the one before it, and no early stop would be safe. A position is capped at the count of the one before it.
-- The search goes from the start, most common position first, and stops when no position left can beat the best move found.
+- Adds the opponent move outside the repertoire that is most likely to come up in a game, at a leaf or in the middle of a line, then opens the new position on the board.
+- "Likely" means the probability against a random player from the filtered games: the product of the opponent's move shares along the line. Each of the user's own moves counts as certain, also where there are several (the user chose this over an even split). Transposing routes add up where the opponent chooses between them; where the user does, the best one counts. Raw game counts cannot be used: they penalize rare user moves and include other move orders.
+- The search goes from the start, most likely position first, and stops when no position left can beat the best move found. Moves that close a loop are ignored.
 - Lichess's rate limit is what makes searches slow, so save requests. Only positions with the opponent to move are looked up, and `ExpansionQueue` remembers the answers, so a new search asks only about new positions. It still walks from the start, which takes no requests and stays right after any edit.
 - A reply that transposes to a repertoire position is followed, not added.
 - The client asks `/api/explorer` for one position at a time, and waits a minute when rate limited. Searches go on when the user leaves the graph screen, but then the move found is kept instead of added.
@@ -88,6 +90,7 @@ npm workspaces `client` (React, Vite) and `server` (Fastify), plus `shared/api.t
 **Training**
 - Pick a random leaf, then a random path that repeats no position. If every line loops, walk until stuck.
 - Another repertoire move counts as correct, but is taken back and the path move is highlighted. A move outside the repertoire is taken back, with Retry or Reveal.
+- A completed line has a button that opens its last position on the board screen. Training must not change the board screen otherwise, because that would show the answers.
 
 ## Gotchas
 

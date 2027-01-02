@@ -13,7 +13,7 @@ interface ExpandPanelProps {
   expansion: Expansion;
 }
 
-/** Adds the opponent's most common move that the repertoire does not reach yet. */
+/** Adds the move the opponent is most likely to play that the repertoire does not cover yet. */
 export function ExpandPanel({ repertoire, expansion: { queue, state } }: ExpandPanelProps) {
   const [filter, setFilter] = useExplorerFilter();
   const isPossible = useMemo(() => canExpand(repertoire), [repertoire]);
@@ -31,7 +31,7 @@ export function ExpandPanel({ repertoire, expansion: { queue, state } }: ExpandP
     <details className="graph-panel">
       <summary>Expand Repertoire</summary>
       <p className="muted">
-        Adds the most common opponent move on Lichess that your lines do not cover yet.
+        Adds the opponent move you are most likely to face that your lines do not cover yet.
       </p>
       <fieldset disabled={state.isWaiting} aria-label="Games to count">
         <GameChoices filter={filter} onChange={(next) => setFilter({ ...filter, ...next })} />
@@ -49,7 +49,7 @@ export function ExpandPanel({ repertoire, expansion: { queue, state } }: ExpandP
           disabled={!isPossible}
           onClick={() => queue.request(options)}
         >
-          Add most common position
+          Add most likely position
         </button>
       )}
     </details>

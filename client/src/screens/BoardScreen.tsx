@@ -10,6 +10,7 @@ import { playMoves, START_KEY } from '../core/position.ts';
 import { addLine, deletePosition, movesFrom, positionsRemovedWith } from '../core/repertoire.ts';
 import type { Repertoire, RepertoireMove } from '../core/types.ts';
 import { EnginePanel } from '../panels/EnginePanel.tsx';
+import { EvalBar } from '../panels/EvalBar.tsx';
 import { ExplorerPanel } from '../panels/ExplorerPanel.tsx';
 import { plural } from '../panels/format.ts';
 import { usePositionData } from '../panels/usePositionData.ts';
@@ -29,8 +30,9 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
   const position = currentPosition(line);
   const inRepertoire = repertoire.positions.has(position);
   const nextMoves = movesFrom(repertoire, position);
+  const playedMoves = line.moves.slice(0, line.cursor);
   const newMoveCount = new Set(
-    line.moves.filter((move) => !repertoire.moves.has(move.id)).map((move) => move.id),
+    playedMoves.filter((move) => !repertoire.moves.has(move.id)).map((move) => move.id),
   ).size;
 
   const [engine, retryEngine] = usePositionData<EngineResult>('engine', position);
@@ -71,13 +73,16 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
   return (
     <div className="board-screen">
       <div>
-        <PlayableBoard
-          position={position}
-          orientation={repertoire.side}
-          lastMove={line.moves[line.cursor - 1]}
-          onMove={playMove}
-          arrows={arrows}
-        />
+        <div className="board-with-eval">
+          <EvalBar position={position} result={engine} orientation={repertoire.side} />
+          <PlayableBoard
+            position={position}
+            orientation={repertoire.side}
+            lastMove={line.moves[line.cursor - 1]}
+            onMove={playMove}
+            arrows={arrows}
+          />
+        </div>
         <div className="toolbar">
           <button type="button" disabled={line.cursor === 0} onClick={() => onLineChange(goTo(line, 0))}>
             Reset
@@ -111,7 +116,7 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
         <section aria-label="Current line">
           <h2>Current line</h2>
           {line.moves.length === 0 ? (
-            <p className="muted">Play moves on the board, then add the line.</p>
+            <p className="muted">Play moves on the board, then add the position.</p>
           ) : (
             <ol className="line">
               {line.moves.map((move, index) => (
@@ -135,9 +140,9 @@ export function BoardScreen({ repertoire, line, onLineChange, onRepertoireChange
             type="button"
             className="primary"
             disabled={newMoveCount === 0}
-            onClick={() => onRepertoireChange(addLine(repertoire, line.moves))}
+            onClick={() => onRepertoireChange(addLine(repertoire, playedMoves))}
           >
-            {newMoveCount === 0 ? 'Add line' : `Add line (${plural(newMoveCount, 'new move')})`}
+            {newMoveCount === 0 ? 'Add position' : `Add position (${plural(newMoveCount, 'new move')})`}
           </button>
         </section>
 

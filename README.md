@@ -74,6 +74,8 @@ If the server stops answering, the app says so and keeps your changes in the pag
 
 ## Board
 
+The bar beside the board shows the engine's evaluation: the more white it is, the better White stands. The number is the advantage in pawns, or the moves until mate, like `M3`, at the end of the side that is ahead. Your side is at the bottom.
+
 Blue arrows are the repertoire's moves from the position. A green arrow is the engine's top move, shown only when it is not in the repertoire. The **Arrows** buttons under the board turn each kind on or off. With the repertoire arrows off, the engine's top move always has an arrow. Click a move in an engine line to play the line up to that move.
 
 ## Graph
@@ -84,11 +86,11 @@ When lines transpose, the other ways into a position are drawn as edges labeled 
 
 ### Expand Repertoire
 
-Open **Expand Repertoire** on the graph and choose time controls and average ratings. The app finds the most common opponent move that your repertoire does not cover, at the end of a line or in the middle of one. It adds the move and opens the new position on the board so you can choose your answer.
+Open **Expand Repertoire** on the graph and choose time controls and average ratings. The app finds the opponent move you are most likely to face that your repertoire does not cover, at the end of a line or in the middle of one. It adds the move and opens the new position on the board so you can choose your answer.
 
-"Most common" counts games that get there through your lines, by the most played route. A position that many games reach by other move orders counts for no more games than the position before it, so the explorer may show a higher number.
+"Most likely" is the chance that the move comes up when you follow your repertoire against a random player from those Lichess games. Each opponent reply counts by how often it is played in its position. Your own moves count as certain, however rare they are, so deep lines of your main defense can come before odd first moves. Where your repertoire has several moves in a position, each of them counts as certain. When your opponent can reach the same position in several ways, the chances add up.
 
-The search starts from the first move and looks up the most common positions first. It stops as soon as nothing left can be more common than what it found. The move is added, and the app goes on to find the next one, even while you are on another screen, so the next click can usually add it at once. It also searches again when you edit the repertoire, because your answer can make another position the most common.
+The search starts from the first move and looks up the most likely positions first. It stops as soon as nothing left looks more likely than what it found. The move is added, and the app goes on to find the next one, even while you are on another screen, so the next click can usually add it at once. It also searches again when you edit the repertoire, because your answer can make another position the most likely.
 
 Lichess limits how many positions can be looked up in a row, and then the search pauses for a minute. To avoid that, only positions with your opponent to move are looked up, and none twice. Changing the filters or reloading the page drops the position that was ready, but the server keeps the Lichess results. This needs the Lichess token. The filters are shared with the opening explorer.
 

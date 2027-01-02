@@ -22,7 +22,13 @@ function newDrill(repertoire: Repertoire): Drill | undefined {
   return path && startDrill(repertoire.side, path);
 }
 
-export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
+interface TrainingScreenProps {
+  repertoire: Repertoire;
+  /** Opens the last position of a completed line on the board screen. */
+  onOpenOnBoard: (path: readonly RepertoireMove[]) => void;
+}
+
+export function TrainingScreen({ repertoire, onOpenOnBoard }: TrainingScreenProps) {
   const [drill, setDrill] = useState(() => newDrill(repertoire));
 
   useEffect(() => {
@@ -70,9 +76,18 @@ export function TrainingScreen({ repertoire }: { repertoire: Repertoire }) {
             )}
           </div>
           {turn === 'finished' && (
-            <button type="button" className="primary" onClick={() => setDrill(newDrill(repertoire))}>
-              Another line
-            </button>
+            <div className="toolbar">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => setDrill(newDrill(repertoire))}
+              >
+                Another line
+              </button>
+              <button type="button" onClick={() => onOpenOnBoard(drill.path)}>
+                Open on board
+              </button>
+            </div>
           )}
         </section>
         <section aria-label="Moves so far">

@@ -141,6 +141,67 @@ main {
   aspect-ratio: 1;
 }
 
+.board-with-eval {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.board-with-eval .board-frame {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The side at the bottom of the board is at the bottom of the bar too. */
+.eval-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 1.5rem;
+  overflow: hidden;
+  background: #403d39;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.eval-bar.white {
+  justify-content: flex-end;
+}
+
+.eval-white {
+  background: #fff;
+  transition: height 0.4s ease;
+}
+
+.eval-bar span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding: 0.25rem 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.eval-bar span.white {
+  color: #403d39;
+}
+
+.eval-bar span.black {
+  color: #fff;
+}
+
+.eval-bar.white span.white,
+.eval-bar.black span.black {
+  bottom: 0;
+}
+
+.eval-bar.white span.black,
+.eval-bar.black span.white {
+  top: 0;
+}
+
 .promotion {
   position: absolute;
   inset: 0;

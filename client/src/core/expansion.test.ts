@@ -74,15 +74,25 @@ describe('findExpansion', () => {
 
   it('fills a gap in the middle of a line, and stops once nothing can beat it', async () => {
     const { move, asked } = await search(withLines(white, 'e4 e5 Nf3 Nc6 Bb5'), {
-      '': { e4: 100 },
       e4: { e5: 50, c5: 30, e6: 20 },
-      'e4 e5': { Nf3: 15, Nc3: 35 },
-      'e4 e5 Nf3': { Nc6: 15 },
+      'e4 e5 Nf3': { Nc6: 50, d6: 30, Nf6: 20 },
       'e4 e5 Nf3 Nc6 Bb5': { a6: 15 },
     });
     expect(move).toEqual(last('e4 c5'));
-    // 50 games may follow 1... e5, so the position after 2. Nf3 is still worth a look.
+    // 2... Nc6 comes up in 25% of games, so nothing after it can beat the 30% of 1... c5.
     expect(asked).toEqual([keyAfter('e4'), keyAfter('e4 e5 Nf3')]);
+  });
+
+  it("does not count how rare the user's own moves are", async () => {
+    // Few players answer 1. e4 with c6, but this user always does.
+    const { move } = await search(withLines(black, 'e4 c6 d4 d5', 'd4 d5'), {
+      '': { e4: 6000, d4: 3600, b3: 300, g4: 100 },
+      'e4 c6': { d4: 60, Nc3: 20, Nf3: 20 },
+      'e4 c6 d4 d5': { e5: 5, exd5: 3, Nc3: 2 },
+      'd4 d5': { c4: 10, Nf3: 10, Bf4: 10, e3: 10 },
+    });
+    // 60% * 60% * 50% = 18%, against 3% for 1. b3.
+    expect(move).toEqual(last('e4 c6 d4 d5 e5'));
   });
 
   it('asks only about new positions when given what is known', async () => {
@@ -110,15 +120,50 @@ describe('findExpansion', () => {
     expect(move).toEqual(last('e4'));
   });
 
-  it('caps games from other move orders at the position before', async () => {
+  it('does not count games from other move orders', async () => {
     // Most games reach the position after 1. Nf3 d5 2. d4 by another move order.
     const { move } = await search(withLines(white, 'Nf3 d5 d4', 'e4'), {
       e4: { e5: 60 },
       Nf3: { d5: 90, c5: 10 },
       'Nf3 d5 d4': { Nf6: 5000, e6: 3000 },
     });
-    // Nf6 gets 5/8 of 90 games, fewer than the 60 of e5.
+    // Nf6 gets 5/8 of 90%, and e5 is certain.
     expect(move).toEqual(last('e4 e5'));
+  });
+
+  it('counts each of several own moves as certain', async () => {
+    const { move } = await search(withLines(black, 'e4 c6', 'e4 e5', 'e4 c5'), {
+      '': { e4: 60, d4: 35 },
+      'e4 c6': { d4: 70, Nc3: 30 },
+      'e4 e5': { Nf3: 80, Nc3: 20 },
+      'e4 c5': { Nf3: 50, Nc3: 50 },
+    });
+    expect(move).toEqual(last('e4 e5 Nf3'));
+  });
+
+  it('does not add up routes that the user chooses between', async () => {
+    const repertoire = withLines(white, 'd4 Nf6 c4', 'c4 Nf6 d4', 'e4');
+    const { move } = await search(repertoire, {
+      d4: { Nf6: 10 },
+      c4: { Nf6: 10 },
+      'd4 Nf6 c4': { e6: 40, g6: 35, c5: 25 },
+      e4: { e5: 50, c5: 50 },
+    });
+    // 40% by either move order, not 80%.
+    expect(move).toEqual(last('e4 e5'));
+  });
+
+  it("adds up the opponent's routes to a position", async () => {
+    const repertoire = withLines(black, 'd4 d5 c4 e6', 'c4 e6 d4 d5', 'e4 c6');
+    const { move } = await search(repertoire, {
+      '': { e4: 40, d4: 30, c4: 30 },
+      'd4 d5': { c4: 10 },
+      'c4 e6': { d4: 10 },
+      'd4 d5 c4 e6': { Nc3: 8, Nf3: 2 },
+      'e4 c6': { d4: 9, Nc3: 1 },
+    });
+    // 80% of 30% + 30%, against 90% of 40%.
+    expect(move).toEqual(last('d4 d5 c4 e6 Nc3'));
   });
 
   it('follows a reply that transposes to a position in the repertoire', async () => {

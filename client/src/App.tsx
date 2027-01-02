@@ -260,7 +260,14 @@ export function App({ store }: { store: RepertoireStore }) {
           />
         )}
         {current && screen === 'Training' && (
-          <TrainingScreen key={current.id} repertoire={current} />
+          <TrainingScreen
+            key={current.id}
+            repertoire={current}
+            onOpenOnBoard={(path) => {
+              setCurrentLine({ moves: path, cursor: path.length });
+              setScreen('Board');
+            }}
+          />
         )}
       </main>
 

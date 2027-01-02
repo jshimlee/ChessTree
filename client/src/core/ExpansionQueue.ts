@@ -47,7 +47,7 @@ export const idleExpansion: ExpansionState = {
 };
 
 /**
- * Adds the most common opponent moves one at a time, and keeps the next one
+ * Adds the most likely opponent moves one at a time, and keeps the next one
  * ready. After the first request for a repertoire it searches again by itself
  * when the next move is used up, or when an edit may have changed which it is.
  */
